@@ -18,7 +18,6 @@ import {
   KlinesParams,
   NewOCOParams,
   NewOrderListParams,
-  OrderBookParams,
   OrderIdProperty,
   OrderResponseType,
   OrderType,
@@ -575,6 +574,7 @@ import {
   SpotExecutionRulesParams,
   SpotExecutionRulesResponse,
   SpotOrder,
+  SpotOrderBookParams,
   SpotReferencePriceCalculationResponse,
   SpotReferencePriceResult,
   StakingBasicParams,
@@ -832,7 +832,7 @@ export class MainClient extends BaseRestClient {
    *
    **/
 
-  getOrderBook(params: OrderBookParams): Promise<OrderBookResponse> {
+  getOrderBook(params: SpotOrderBookParams): Promise<OrderBookResponse> {
     return this.get('api/v3/depth', params);
   }
 

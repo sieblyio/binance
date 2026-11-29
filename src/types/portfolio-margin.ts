@@ -1519,6 +1519,22 @@ export interface PortfolioUMAccountPositionV2 {
   notional: string; // position notional value
 }
 
+export interface GetPortfolioCMHistoryDownloadIdReq {
+  startTime: number; // Timestamp in ms
+  endTime: number; // Timestamp in ms
+  recvWindow?: number;
+}
+
+export interface GetPortfolioCMDownloadLinkReq {
+  downloadId: string;
+  recvWindow?: number;
+}
+
+export interface DownloadIdResponse {
+  avgCostTimestampOfLast30d: number; // Average time taken for data download in the past 30 days
+  downloadId: string;
+}
+
 export interface DownloadLinkResponse {
   downloadId: string;
   status: 'completed' | 'processing'; // Enum: completed, processing

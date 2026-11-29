@@ -8,10 +8,13 @@ import {
   CancelPortfolioUMAlgoOrderReq,
   CancelPortfolioUMConditionalOrderReq,
   CancelPortfolioUMOrderReq,
+  DownloadIdResponse,
   DownloadLinkResponse,
   GetMarginInterestHistoryReq,
   GetMarginLoanRecordsReq,
   GetMarginRepayRecordsReq,
+  GetPortfolioCMDownloadLinkReq,
+  GetPortfolioCMHistoryDownloadIdReq,
   GetPortfolioInterestHistoryReq,
   ModifyPortfolioCMOrderReq,
   ModifyPortfolioUMOrderReq,
@@ -839,6 +842,72 @@ export class PortfolioClient extends BaseRestClient {
     positions: PortfolioUMAccountPositionV2[]; // positions of all symbols in the market
   }> {
     return this.getPrivate('papi/v2/um/account');
+  }
+
+  /**
+   * Get download id for CM futures trade history.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-Download-Id-For-CM-Futures-Trade-History
+   */
+  getCMTradeHistoryDownloadId(
+    params: GetPortfolioCMHistoryDownloadIdReq,
+  ): Promise<DownloadIdResponse> {
+    return this.getPrivate('papi/v1/cm/trade/asyn', params);
+  }
+
+  /**
+   * Get CM futures trade download link by id.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-CM-Futures-Trade-Download-Link-by-Id
+   */
+  getCMTradeDownloadLink(
+    params: GetPortfolioCMDownloadLinkReq,
+  ): Promise<DownloadLinkResponse> {
+    return this.getPrivate('papi/v1/cm/trade/asyn/id', params);
+  }
+
+  /**
+   * Get download id for CM futures order history.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-Download-Id-For-CM-Futures-Order-History
+   */
+  getCMOrderHistoryDownloadId(
+    params: GetPortfolioCMHistoryDownloadIdReq,
+  ): Promise<DownloadIdResponse> {
+    return this.getPrivate('papi/v1/cm/order/asyn', params);
+  }
+
+  /**
+   * Get CM futures order download link by id.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-CM-Futures-Order-Download-Link-by-Id
+   */
+  getCMOrderDownloadLink(
+    params: GetPortfolioCMDownloadLinkReq,
+  ): Promise<DownloadLinkResponse> {
+    return this.getPrivate('papi/v1/cm/order/asyn/id', params);
+  }
+
+  /**
+   * Get download id for CM futures transaction history.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-Download-Id-For-CM-Futures-Transaction-History
+   */
+  getCMTransactionHistoryDownloadId(
+    params: GetPortfolioCMHistoryDownloadIdReq,
+  ): Promise<DownloadIdResponse> {
+    return this.getPrivate('papi/v1/cm/income/asyn', params);
+  }
+
+  /**
+   * Get CM futures transaction download link by id.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-CM-Futures-Transaction-Download-Link-by-Id
+   */
+  getCMTransactionDownloadLink(
+    params: GetPortfolioCMDownloadLinkReq,
+  ): Promise<DownloadLinkResponse> {
+    return this.getPrivate('papi/v1/cm/income/asyn/id', params);
   }
 
   getUMTradeHistoryDownloadId(params: {

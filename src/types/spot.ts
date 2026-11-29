@@ -623,6 +623,13 @@ export interface ExchangeInfo {
   symbols: SymbolExchangeInfo[];
 }
 
+export interface SpotOrderBookParams {
+  symbol: string;
+  /** Default: 100; max: 7500. */
+  limit?: number;
+  symbolStatus?: string;
+}
+
 export interface OrderBookResponse {
   lastUpdateId: number;
   bids: OrderBookRow[];
