@@ -105,6 +105,7 @@ examples/
       ws-api-client.ts
       ws-api-raw-promises.ts
     README.md
+  binance-examples-nodejs.md
   README.md
 src/
   types/
@@ -2955,6 +2956,455 @@ File: tsconfig.linting.json
 }
 
 ================
+File: examples/binance-examples-nodejs.md
+================
+# **Binance API Examples** - Node.js, JavaScript & TypeScript SDK for Binance Spot, USD-M & COIN-M Futures REST APIs, WebSockets & WebSocket API
+
+Short, copy-ready snippets for the [`binance`](https://www.npmjs.com/package/binance) package. Each block is a complete file: paste it into `example.ts` and run it with `npx tsx example.ts`. Snippets that need an API key read it from `API_KEY_COM` and `API_SECRET_COM`.
+
+Longer runnable examples live in [`examples/Rest`](./Rest) and [`examples/WebSockets`](./WebSockets). The full endpoint map is in [`docs/endpointFunctionList.md`](../docs/endpointFunctionList.md).
+
+## Installation
+
+```bash
+npm install binance
+# or
+yarn add binance
+# or
+pnpm add binance
+```
+
+## Which client do I need?
+
+| Client | Use it for |
+| --- | --- |
+| `MainClient` | Spot, margin, wallet, savings and the rest of `api.binance.com` |
+| `USDMClient` | USD-M futures (`fapi.binance.com`) |
+| `CoinMClient` | COIN-M futures (`dapi.binance.com`) |
+| `PortfolioClient` | Portfolio margin (`papi.binance.com`) |
+| `WebsocketClient` | Market data and user data streams |
+| `WebsocketAPIClient` | Sending requests (orders, account queries) over Binance's WebSocket API, awaited like REST calls |
+
+## Create a client
+
+### Public client (no key)
+
+```typescript
+import { MainClient } from 'binance';
+
+const client = new MainClient();
+
+const price = await client.getSymbolPriceTicker({ symbol: 'BTCUSDT' });
+console.log(price);
+```
+
+### Private client (API key and secret)
+
+```typescript
+import { MainClient } from 'binance';
+
+const client = new MainClient({
+  api_key: process.env.API_KEY_COM,
+  api_secret: process.env.API_SECRET_COM,
+  beautifyResponses: true,
+});
+
+const account = await client.getAccountInformation();
+console.log(account.balances.filter((b) => Number(b.free) > 0));
+```
+
+HMAC, RSA and Ed25519 keys all work: pass the PEM private key as `api_secret` for RSA or Ed25519. See [`examples/auth`](./auth).
+
+### Demo trading and testnet
+
+```typescript
+import { MainClient, USDMClient } from 'binance';
+
+// Demo trading: real market data, simulated balances and orders
+const spotDemo = new MainClient({
+  api_key: process.env.API_KEY_COM,
+  api_secret: process.env.API_SECRET_COM,
+  demoTrading: true,
+});
+
+// Futures testnet (separate keys from testnet.binancefuture.com)
+const usdmTestnet = new USDMClient({
+  api_key: process.env.API_KEY_COM,
+  api_secret: process.env.API_SECRET_COM,
+  testnet: true,
+});
+
+console.log(await spotDemo.getServerTime());
+console.log(await usdmTestnet.getServerTime());
+```
+
+### CommonJS
+
+```javascript
+const { MainClient } = require('binance');
+
+const client = new MainClient();
+
+client
+  .getSymbolPriceTicker({ symbol: 'ETHUSDT' })
+  .then((res) => console.log(res))
+  .catch((err) => console.error(err));
+```
+
+## Spot market data (no key)
+
+### 24h ticker, one or many symbols
+
+```typescript
+import { MainClient } from 'binance';
+
+const client = new MainClient();
+
+const one = await client.get24hrChangeStatistics({ symbol: 'BTCUSDT' });
+console.log(one.lastPrice, one.highPrice, one.lowPrice, one.quoteVolume);
+
+const many = await client.get24hrChangeStatistics({ symbols: ['BTCUSDT', 'ETHUSDT'] });
+console.log(many.map((t) => [t.symbol, t.lastPrice]));
+```
+
+### Symbol rules (tick size, step size, minimum notional)
+
+```typescript
+import { MainClient } from 'binance';
+
+const client = new MainClient();
+
+const info = await client.getExchangeInfo({ symbol: 'BTCUSDT' });
+const symbol = info.symbols[0];
+
+for (const filter of symbol.filters) {
+  if (filter.filterType === 'PRICE_FILTER') console.log('tickSize', filter.tickSize);
+  if (filter.filterType === 'LOT_SIZE') console.log('stepSize', filter.stepSize, 'minQty', filter.minQty);
+  if (filter.filterType === 'NOTIONAL') console.log('minNotional', filter.minNotional);
+}
+```
+
+### Order book
+
+```typescript
+import { MainClient } from 'binance';
+
+const client = new MainClient();
+
+const book = await client.getOrderBook({ symbol: 'BTCUSDT', limit: 5 });
+console.log('best bid', book.bids[0], 'best ask', book.asks[0]);
+```
+
+### Candles (klines)
+
+```typescript
+import { MainClient } from 'binance';
+
+const client = new MainClient();
+
+const candles = await client.getKlines({ symbol: 'BTCUSDT', interval: '1h', limit: 3 });
+
+// [openTime, open, high, low, close, volume, closeTime, quoteVolume, trades, ...]
+for (const [openTime, open, high, low, close] of candles) {
+  console.log(new Date(openTime).toISOString(), open, high, low, close);
+}
+```
+
+### Recent trades
+
+```typescript
+import { MainClient } from 'binance';
+
+const client = new MainClient();
+
+const trades = await client.getRecentTrades({ symbol: 'ETHUSDT', limit: 5 });
+console.log(trades.map((t) => ({ price: t.price, qty: t.qty, buyerMaker: t.isBuyerMaker })));
+```
+
+## USD-M futures market data (no key)
+
+```typescript
+import { USDMClient } from 'binance';
+
+const client = new USDMClient();
+
+const mark = await client.getMarkPrice({ symbol: 'BTCUSDT' });
+console.log('mark', mark.markPrice, 'funding', mark.lastFundingRate, 'next', new Date(mark.nextFundingTime));
+
+const funding = await client.getFundingRateHistory({ symbol: 'BTCUSDT', limit: 3 });
+console.log(funding.map((f) => [new Date(f.fundingTime).toISOString(), f.fundingRate]));
+
+const oi = await client.getOpenInterest({ symbol: 'BTCUSDT' });
+console.log('open interest', oi.openInterest);
+
+const candles = await client.getKlines({ symbol: 'BTCUSDT', interval: '15m', limit: 2 });
+console.log(candles);
+```
+
+## COIN-M futures market data (no key)
+
+```typescript
+import { CoinMClient } from 'binance';
+
+const client = new CoinMClient();
+
+const book = await client.getOrderBook({ symbol: 'BTCUSD_PERP', limit: 5 });
+console.log('best bid', book.bids[0], 'best ask', book.asks[0]);
+
+const candles = await client.getKlines({ symbol: 'BTCUSD_PERP', interval: '1h', limit: 2 });
+console.log(candles);
+```
+
+## Spot trading
+
+### Balances
+
+```typescript
+import { MainClient } from 'binance';
+
+const client = new MainClient({
+  api_key: process.env.API_KEY_COM,
+  api_secret: process.env.API_SECRET_COM,
+});
+
+const account = await client.getAccountInformation();
+for (const b of account.balances) {
+  if (Number(b.free) + Number(b.locked) > 0) console.log(b.asset, b.free, b.locked);
+}
+```
+
+### Post-only limit order, then cancel it
+
+```typescript
+import { MainClient } from 'binance';
+
+const client = new MainClient({
+  api_key: process.env.API_KEY_COM,
+  api_secret: process.env.API_SECRET_COM,
+});
+
+// LIMIT_MAKER is rejected instead of filling if it would take liquidity
+const order = await client.submitNewOrder({
+  symbol: 'BTCUSDT',
+  side: 'BUY',
+  type: 'LIMIT_MAKER',
+  quantity: 0.0001,
+  price: 50000,
+});
+console.log('placed', order);
+
+const cancelled = await client.cancelOrder({ symbol: 'BTCUSDT', orderId: order.orderId });
+console.log('cancelled', cancelled.status);
+```
+
+### Market order by quote amount
+
+```typescript
+import { MainClient } from 'binance';
+
+const client = new MainClient({
+  api_key: process.env.API_KEY_COM,
+  api_secret: process.env.API_SECRET_COM,
+});
+
+// Spend 10 USDT; Binance works out the BTC quantity
+const order = await client.submitNewOrder({
+  symbol: 'BTCUSDT',
+  side: 'BUY',
+  type: 'MARKET',
+  quoteOrderQty: 10,
+  newOrderRespType: 'FULL',
+});
+console.log(order.executedQty, order.fills);
+```
+
+### Validate an order without placing it
+
+```typescript
+import { MainClient } from 'binance';
+
+const client = new MainClient({
+  api_key: process.env.API_KEY_COM,
+  api_secret: process.env.API_SECRET_COM,
+});
+
+// Runs the same checks as a real order (filters, balance, permissions) but sends nothing to the matching engine
+const result = await client.testNewOrder({
+  symbol: 'BTCUSDT',
+  side: 'BUY',
+  type: 'LIMIT',
+  timeInForce: 'GTC',
+  quantity: 0.0001,
+  price: 50000,
+});
+console.log(result); // {} when the order would be accepted
+```
+
+### Order status, open orders and fills
+
+```typescript
+import { MainClient } from 'binance';
+
+const client = new MainClient({
+  api_key: process.env.API_KEY_COM,
+  api_secret: process.env.API_SECRET_COM,
+});
+
+const open = await client.getOpenOrders({ symbol: 'BTCUSDT' });
+console.log('open orders', open.length);
+
+if (open[0]) {
+  const status = await client.getOrder({ symbol: 'BTCUSDT', orderId: open[0].orderId });
+  console.log(status.status, status.executedQty);
+}
+
+const fills = await client.getAccountTradeList({ symbol: 'BTCUSDT', limit: 10 });
+console.log(fills.map((f) => [f.price, f.qty, f.commission, f.commissionAsset]));
+```
+
+## USD-M futures trading
+
+```typescript
+import { USDMClient } from 'binance';
+
+const client = new USDMClient({
+  api_key: process.env.API_KEY_COM,
+  api_secret: process.env.API_SECRET_COM,
+});
+
+await client.setLeverage({ symbol: 'BTCUSDT', leverage: 5 });
+
+const order = await client.submitNewOrder({
+  symbol: 'BTCUSDT',
+  side: 'BUY',
+  type: 'LIMIT',
+  timeInForce: 'GTX', // post-only
+  quantity: 0.002,
+  price: 50000,
+});
+console.log('placed', order.orderId, order.status);
+
+const positions = await client.getPositionsV3({ symbol: 'BTCUSDT' });
+console.log(positions.map((p) => [p.symbol, p.positionSide, p.positionAmt, p.entryPrice]));
+
+const balances = await client.getBalanceV3();
+console.log(balances.filter((b) => Number(b.balance) > 0));
+
+await client.cancelOrder({ symbol: 'BTCUSDT', orderId: order.orderId });
+```
+
+In hedge mode, add `positionSide: 'LONG'` or `'SHORT'` to each order, otherwise Binance returns `-4061`.
+
+## WebSockets
+
+### Public market data (spot and USD-M)
+
+```typescript
+import { WebsocketClient } from 'binance';
+
+const ws = new WebsocketClient({ beautify: true });
+
+ws.on('open', ({ wsKey }) => console.log('connected', wsKey));
+ws.on('formattedMessage', (data) => console.log(JSON.stringify(data).slice(0, 160)));
+ws.on('reconnected', ({ wsKey }) => console.log('reconnected', wsKey));
+ws.on('exception', (err) => console.error('ws error', err));
+
+// Spot: "main" is wss://stream.binance.com:9443; "main2" is the same service on port 443 (handy behind firewalls)
+ws.subscribe(['btcusdt@trade', 'btcusdt@bookTicker', 'btcusdt@kline_1m'], 'main2');
+
+// USD-M futures: the SDK routes each topic to the right public or market endpoint
+ws.subscribe(['btcusdt@markPrice@1s', 'btcusdt@aggTrade'], 'usdm');
+
+// Stop after 10 seconds
+setTimeout(() => ws.closeAll(), 10_000);
+```
+
+`!ticker@arr` (all spot tickers) was retired by Binance; use `!miniTicker@arr` or `!ticker_1h@arr` / `!ticker_4h@arr` / `!ticker_1d@arr` instead.
+
+### Private user data stream (spot, via the WebSocket API)
+
+```typescript
+import { WebsocketAPIClient, WS_KEY_MAP, isWsFormattedSpotUserDataEvent } from 'binance';
+
+const wsApi = new WebsocketAPIClient({
+  api_key: process.env.API_KEY_COM,
+  api_secret: process.env.API_SECRET_COM,
+  beautify: true,
+  attachEventListeners: false, // use the handlers below instead of the default logging ones
+});
+
+const ws = wsApi.getWSClient();
+ws.on('formattedMessage', (event) => {
+  if (isWsFormattedSpotUserDataEvent(event)) console.log('spot user data', event);
+});
+ws.on('exception', (err) => console.error('ws error', err));
+
+// No listenKey needed (Binance deprecated it for spot): the SDK authenticates the
+// WebSocket API connection and resubscribes after reconnects
+await wsApi.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI);
+```
+
+### Requests over the WebSocket API
+
+```typescript
+import { WebsocketAPIClient } from 'binance';
+
+const wsApi = new WebsocketAPIClient({
+  api_key: process.env.API_KEY_COM,
+  api_secret: process.env.API_SECRET_COM,
+});
+
+// Public request, awaited like REST
+const book = await wsApi.getSpotOrderBook({ symbol: 'BTCUSDT', limit: 5 });
+console.log(book.result.bids[0]);
+
+// Signed requests need a timestamp. Ed25519 keys are fastest (one session login), HMAC and RSA sign every request
+const account = await wsApi.getSpotAccountInformation({ omitZeroBalances: true, timestamp: Date.now() });
+console.log(account.result.balances);
+
+// Validate an order over the same connection without placing it
+const test = await wsApi.testSpotOrder({
+  symbol: 'BTCUSDT',
+  side: 'BUY',
+  type: 'LIMIT',
+  timeInForce: 'GTC',
+  quantity: '0.0001',
+  price: '50000',
+  timestamp: Date.now(),
+});
+console.log(test.result);
+
+wsApi.getWSClient().closeAll();
+```
+
+The same client has `submitNewSpotOrder`, `cancelSpotOrder`, `submitNewFuturesOrder` and the rest of the WebSocket API; see [`examples/WebSockets/WS-API`](./WebSockets/WS-API).
+
+## Error handling
+
+```typescript
+import { MainClient } from 'binance';
+
+const client = new MainClient();
+
+try {
+  await client.getOrderBook({ symbol: 'NOTAREALPAIR' });
+} catch (e) {
+  // Binance errors arrive as { code, message, body, headers, requestOptions }
+  const err = e as { code?: number; message?: string };
+  console.error(err.code, err.message); // -1121 Invalid symbol.
+}
+```
+
+Common codes: `-1021` timestamp outside `recvWindow` (sync your clock or raise `recvWindow`), `-2015` invalid key, IP or permissions, `-1013` / `-1111` order breaks a symbol filter (check tick size and step size), `-4061` futures position side does not match the account's position mode.
+
+## More
+
+- Docs: https://sieblyio.github.io/docs/binance/
+- SDK overview: https://siebly.io/sdk/binance/javascript
+- Endpoint list: [`docs/endpointFunctionList.md`](../docs/endpointFunctionList.md)
+- Questions and bug reports: [GitHub issues](https://github.com/sieblyio/binance/issues)
+
+================
 File: src/types/websockets/ws-general.ts
 ================
 import { AxiosRequestConfig } from 'axios';
@@ -3516,20 +3966,6 @@ High level summary for some of the available examples, but check the folder for 
 - `rest-future-bracket-order.ts` Creates an entry order plus a passive reduce-only TP limit order and an SL Algo Service order.
 - `rest-usdm-order.ts` Creates a single entry order using `submitNewOrder`.
 - `rest-usdm-order-sl.ts` Modifies a Hedge Mode LONG stop-loss order using Algo Service orders.
-
-================
-File: .nvmrc
-================
-v24.22.3
-
-================
-File: examples/Rest/Futures/rest-future-bracket-order.ts
-================
-import {
-  FuturesNewAlgoOrderParams,
-  NewFuturesOrderParams,
-  USDMClient,
-} from '../../../src/index';
 
 ================
 File: src/types/websockets/ws-api.ts
@@ -5257,6 +5693,20 @@ private handleWSReconnectedEvent(params: { wsKey: WsKey })
 // Queue resubscribe workflow
 
 ================
+File: .nvmrc
+================
+v24.22.3
+
+================
+File: examples/Rest/Futures/rest-future-bracket-order.ts
+================
+import {
+  FuturesNewAlgoOrderParams,
+  NewFuturesOrderParams,
+  USDMClient,
+} from '../../../src/index';
+
+================
 File: src/types/portfolio-margin.ts
 ================
 // Enums
@@ -6982,6 +7432,27 @@ positionAmt: string; // position amount
 updateTime: number; // last update time
 notional: string; // position notional value
 ⋮----
+export interface GetPortfolioCMHistoryDownloadIdReq {
+  startTime: number; // Timestamp in ms
+  endTime: number; // Timestamp in ms
+  recvWindow?: number;
+}
+⋮----
+startTime: number; // Timestamp in ms
+endTime: number; // Timestamp in ms
+⋮----
+export interface GetPortfolioCMDownloadLinkReq {
+  downloadId: string;
+  recvWindow?: number;
+}
+⋮----
+export interface DownloadIdResponse {
+  avgCostTimestampOfLast30d: number; // Average time taken for data download in the past 30 days
+  downloadId: string;
+}
+⋮----
+avgCostTimestampOfLast30d: number; // Average time taken for data download in the past 30 days
+⋮----
 export interface DownloadLinkResponse {
   downloadId: string;
   status: 'completed' | 'processing'; // Enum: completed, processing
@@ -7520,10 +7991,13 @@ import {
   CancelPortfolioUMAlgoOrderReq,
   CancelPortfolioUMConditionalOrderReq,
   CancelPortfolioUMOrderReq,
+  DownloadIdResponse,
   DownloadLinkResponse,
   GetMarginInterestHistoryReq,
   GetMarginLoanRecordsReq,
   GetMarginRepayRecordsReq,
+  GetPortfolioCMDownloadLinkReq,
+  GetPortfolioCMHistoryDownloadIdReq,
   GetPortfolioInterestHistoryReq,
   ModifyPortfolioCMOrderReq,
   ModifyPortfolioUMOrderReq,
@@ -8157,6 +8631,60 @@ getUMAccountV2(): Promise<{
   }>
 ⋮----
 positions: PortfolioUMAccountPositionV2[]; // positions of all symbols in the market
+⋮----
+/**
+   * Get download id for CM futures trade history.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-Download-Id-For-CM-Futures-Trade-History
+   */
+getCMTradeHistoryDownloadId(
+    params: GetPortfolioCMHistoryDownloadIdReq,
+  ): Promise<DownloadIdResponse>
+⋮----
+/**
+   * Get CM futures trade download link by id.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-CM-Futures-Trade-Download-Link-by-Id
+   */
+getCMTradeDownloadLink(
+    params: GetPortfolioCMDownloadLinkReq,
+  ): Promise<DownloadLinkResponse>
+⋮----
+/**
+   * Get download id for CM futures order history.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-Download-Id-For-CM-Futures-Order-History
+   */
+getCMOrderHistoryDownloadId(
+    params: GetPortfolioCMHistoryDownloadIdReq,
+  ): Promise<DownloadIdResponse>
+⋮----
+/**
+   * Get CM futures order download link by id.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-CM-Futures-Order-Download-Link-by-Id
+   */
+getCMOrderDownloadLink(
+    params: GetPortfolioCMDownloadLinkReq,
+  ): Promise<DownloadLinkResponse>
+⋮----
+/**
+   * Get download id for CM futures transaction history.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-Download-Id-For-CM-Futures-Transaction-History
+   */
+getCMTransactionHistoryDownloadId(
+    params: GetPortfolioCMHistoryDownloadIdReq,
+  ): Promise<DownloadIdResponse>
+⋮----
+/**
+   * Get CM futures transaction download link by id.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-CM-Futures-Transaction-Download-Link-by-Id
+   */
+getCMTransactionDownloadLink(
+    params: GetPortfolioCMDownloadLinkReq,
+  ): Promise<DownloadLinkResponse>
 ⋮----
 getUMTradeHistoryDownloadId(params: {
     startTime: number; // Timestamp in ms
@@ -8858,1275 +9386,6 @@ private validateOrderId(
       | CancelOCOParams,
     orderIdProperty: OrderIdProperty,
   ): void
-
-================
-File: src/types/shared.ts
-================
-// Generic numeric value stored as a string. Can be parsed via parseInt or parseFloat.
-// Beautifier may convert these to number, if enabled.
-export type numberInString = string | number;
-⋮----
-export type ExchangeSymbol = string;
-⋮----
-export type BooleanString = 'true' | 'false';
-⋮----
-export type BinanceBaseUrlKey =
-  | 'spot'
-  | 'spot1'
-  | 'spot2'
-  | 'spot3'
-  | 'spot4'
-  | 'spottest'
-  | 'usdmtest'
-  | 'usdm'
-  | 'coinm'
-  | 'coinmtest'
-  | 'voptions'
-  | 'voptionstest'
-  | 'papi'
-  | 'www';
-⋮----
-/**
- * Time in force. Note: `GTE_GTC` is not officially documented, use at your own risk.
- */
-export type OrderTimeInForce =
-  | 'GTC'
-  | 'IOC'
-  | 'FOK'
-  | 'GTX'
-  | 'GTE_GTC'
-  | 'GTD'
-  | 'RPI';
-⋮----
-export type StringBoolean = 'TRUE' | 'FALSE';
-⋮----
-export type SideEffects =
-  | 'MARGIN_BUY'
-  | 'AUTO_REPAY'
-  | 'NO_SIDE_EFFECT'
-  | 'AUTO_BORROW_REPAY'
-  | 'NO_SIDE_EFFECT';
-⋮----
-/**
- * ACK = confirmation of order acceptance (no placement/fill information)
- * RESULT = fill state
- * FULL = fill state + detail on fills and other detail
- */
-export type OrderResponseType = 'ACK' | 'RESULT' | 'FULL';
-⋮----
-export type OrderIdProperty =
-  | 'newClientOrderId'
-  | 'newClientStrategyId'
-  | 'listClientOrderId'
-  | 'limitClientOrderId'
-  | 'stopClientOrderId'
-  | 'clientAlgoId'
-  | 'aboveClientOrderId'
-  | 'belowClientOrderId'
-  | 'workingClientOrderId'
-  | 'pendingAboveClientOrderId'
-  | 'pendingBelowClientOrderId'
-  | 'pendingClientOrderId';
-⋮----
-export type OrderSide = 'BUY' | 'SELL';
-⋮----
-export type OrderStatus =
-  | 'NEW'
-  | 'PENDING_NEW'
-  | 'PARTIALLY_FILLED'
-  | 'FILLED'
-  | 'CANCELED'
-  | 'PENDING_CANCEL'
-  | 'REJECTED'
-  | 'EXPIRED'
-  | 'EXPIRED_IN_MATCH';
-⋮----
-export type OrderExecutionType =
-  | 'NEW'
-  | 'CANCELED'
-  | 'REJECTED'
-  | 'TRADE'
-  | 'EXPIRED';
-⋮----
-export type OrderListContingencyType =
-  | 'OCO'
-  | 'OTO'
-  | 'OTOCO'
-  | 'OPO'
-  | 'OPOCO';
-⋮----
-// listStatusType
-export type OCOStatus = 'RESPONSE' | 'EXEC_STARTED' | 'ALL_DONE';
-⋮----
-// listOrderStatus
-export type OCOOrderStatus = 'EXECUTING' | 'ALL_DONE' | 'REJECT';
-⋮----
-export type OrderType =
-  | 'LIMIT'
-  | 'LIMIT_MAKER'
-  | 'MARKET'
-  | 'STOP_LOSS'
-  | 'STOP_LOSS_LIMIT'
-  | 'TAKE_PROFIT'
-  | 'TAKE_PROFIT_LIMIT';
-⋮----
-export type OrderListOrderType =
-  | 'STOP_LOSS_LIMIT'
-  | 'STOP_LOSS'
-  | 'LIMIT_MAKER'
-  | 'TAKE_PROFIT'
-  | 'TAKE_PROFIT_LIMIT';
-⋮----
-export type SelfTradePreventionMode =
-  | 'EXPIRE_TAKER'
-  | 'EXPIRE_MAKER'
-  | 'EXPIRE_BOTH'
-  | 'NONE'
-  | 'DECREMENT'
-  | 'TRANSFER';
-⋮----
-/** Spot expiry reasons. Unknown strings remain supported for forward compatibility. */
-export type SpotExpiryReason =
-  | 'NONE'
-  | 'REJECTED'
-  | 'EXCHANGE_CANCELED'
-  | 'OCO_TRIGGER'
-  | 'OTO_PHASE_ONE_EXPIRED'
-  | 'UNFILLED_IOC_QUANTITY_EXPIRED'
-  | 'UNFILLED_FOK_ORDER_EXPIRED'
-  | 'INSUFFICIENT_LIQUIDITY'
-  | 'EXECUTION_RULE_PRICE_RANGE_EXCEEDED'
-  | 'EXHAUSTED'
-  | 'INSUFFICIENT_QUOTE_NOTIONAL_LIMIT'
-  | (string & Record<never, never>);
-⋮----
-export type SpotEffectiveSelfTradePreventionMode =
-  | 'EXPIRE_MAKER'
-  | 'EXPIRE_BOTH'
-  | 'DECREMENT';
-⋮----
-export interface BasicAssetParam {
-  asset: string;
-}
-⋮----
-export interface BasicSymbolParam {
-  symbol: string;
-  isIsolated?: StringBoolean;
-}
-⋮----
-export interface SymbolArrayParam {
-  symbols: string[];
-}
-⋮----
-export interface BasicAssetPaginatedParams {
-  asset?: string;
-  startTime?: number;
-  endTime?: number;
-  limit?: number;
-}
-export interface BasicSymbolPaginatedParams {
-  symbol?: string;
-  startTime?: number;
-  endTime?: number;
-  limit?: number;
-}
-⋮----
-export interface SymbolPrice {
-  symbol: string;
-  price: numberInString;
-  time?: number;
-}
-⋮----
-// used by spot and usdm
-export interface OrderBookParams {
-  symbol: string;
-  limit?: 5 | 10 | 20 | 50 | 100 | 500 | 1000 | 5000;
-  symbolStatus?: string;
-}
-⋮----
-export type KlineInterval =
-  | '1s'
-  | '1m'
-  | '3m'
-  | '5m'
-  | '15m'
-  | '30m'
-  | '1h'
-  | '2h'
-  | '4h'
-  | '6h'
-  | '8h'
-  | '12h'
-  | '1d'
-  | '3d'
-  | '1w'
-  | '1M';
-⋮----
-export interface GetOrderParams {
-  symbol: string;
-  orderId?: number;
-  origClientOrderId?: string;
-}
-⋮----
-export interface GetOrderModifyHistoryParams {
-  symbol: string;
-  orderId?: number;
-  origClientOrderId?: string;
-  startTime?: number;
-  endTime?: number;
-  limit?: number;
-}
-⋮----
-export interface HistoricalTradesParams {
-  symbol: string;
-  limit?: number;
-  fromId?: number;
-}
-⋮----
-export interface KlinesParams {
-  symbol: string;
-  interval: KlineInterval;
-  startTime?: number;
-  endTime?: number;
-  timeZone?: string;
-  limit?: number;
-}
-⋮----
-export type Kline = [
-  number, // open time
-  numberInString, // open
-  numberInString, // high
-  numberInString, // low
-  numberInString, // close
-  numberInString, // volume
-  number, // close time
-  numberInString, // quote asset volume
-  number, // number of trades
-  numberInString, // taker buy base asset vol
-  numberInString, // taker buy quote asset vol
-  numberInString, // ignore?
-];
-⋮----
-number, // open time
-numberInString, // open
-numberInString, // high
-numberInString, // low
-numberInString, // close
-numberInString, // volume
-number, // close time
-numberInString, // quote asset volume
-number, // number of trades
-numberInString, // taker buy base asset vol
-numberInString, // taker buy quote asset vol
-numberInString, // ignore?
-⋮----
-/** @deprecated `FuturesKline` will be removed soon. Use `Kline` instead. **/
-export type FuturesKline = Kline;
-export interface RecentTradesParams {
-  symbol: string;
-  limit?: number;
-}
-⋮----
-export interface CancelOrderParams {
-  symbol: string;
-  orderId?: number;
-  origClientOrderId?: string;
-}
-⋮----
-export interface AmendKeepPriorityParams {
-  symbol: string;
-  orderId?: number;
-  origClientOrderId?: string;
-  newClientOrderId?: string;
-  newQty: numberInString;
-}
-⋮----
-export interface CancelOCOParams {
-  symbol: string;
-  orderListId?: number;
-  listClientOrderId?: string;
-  newClientOrderId?: string;
-}
-⋮----
-export interface NewOCOParams {
-  symbol: string;
-  listClientOrderId?: string;
-  side: OrderSide;
-  quantity: number;
-  limitClientOrderId?: string;
-  limitStrategyId?: number;
-  limitStrategyType?: number;
-  price: number;
-  limitIcebergQty?: number;
-  trailingDelta?: number;
-  stopClientOrderId?: string;
-  stopPrice: number;
-  stopStrategyId?: number;
-  stopStrategyType?: number;
-  stopLimitPrice?: number;
-  stopIcebergQty?: number;
-  stopLimitTimeInForce?: OrderTimeInForce;
-  newOrderRespType?: OrderResponseType;
-  /** For isolated margin trading only */
-  isIsolated?: StringBoolean;
-  /** Define a side effect, only for margin trading */
-  sideEffectType?: SideEffects;
-}
-⋮----
-/** For isolated margin trading only */
-⋮----
-/** Define a side effect, only for margin trading */
-⋮----
-export interface NewOrderListParams<
-  T extends OrderResponseType = OrderResponseType,
-> {
-  symbol: string;
-  listClientOrderId?: string;
-  side: OrderSide;
-  quantity: number;
-  aboveType: OrderListOrderType;
-  aboveClientOrderId?: string;
-  aboveIcebergQty?: number;
-  abovePrice?: number;
-  /** BUY only; Binance has not decided when this feature will be enabled. */
-  aboveQuoteNotionalLimit?: number;
-  aboveStopPrice?: number;
-  aboveTrailingDelta?: number;
-  aboveTimeInForce?: OrderTimeInForce;
-  aboveStrategyId?: number;
-  aboveStrategyType?: number;
-  belowType: OrderListOrderType;
-  belowClientOrderId?: string;
-  belowIcebergQty?: number;
-  belowPrice?: number;
-  /** BUY only; Binance has not decided when this feature will be enabled. */
-  belowQuoteNotionalLimit?: number;
-  belowStopPrice?: number;
-  belowTrailingDelta?: number;
-  belowTimeInForce?: OrderTimeInForce;
-  belowStrategyId?: number;
-  belowStrategyType?: number;
-  newOrderRespType?: T;
-  selfTradePreventionMode?: SelfTradePreventionMode;
-}
-⋮----
-/** BUY only; Binance has not decided when this feature will be enabled. */
-⋮----
-/** BUY only; Binance has not decided when this feature will be enabled. */
-⋮----
-export interface SymbolFromPaginatedRequestFromId {
-  symbol: string;
-  fromId?: number;
-  startTime?: number;
-  endTime?: number;
-  limit?: number;
-}
-⋮----
-export interface GetAllOrdersParams {
-  symbol: string;
-  orderId?: number;
-  startTime?: number;
-  endTime?: number;
-  limit?: number;
-}
-⋮----
-export interface RateLimiter {
-  rateLimitType: 'REQUEST_WEIGHT' | 'ORDERS' | 'RAW_REQUESTS';
-  interval: 'SECOND' | 'MINUTE' | 'DAY';
-  intervalNum: number;
-  limit: number;
-}
-⋮----
-export interface SymbolPriceFilter {
-  filterType: 'PRICE_FILTER';
-  minPrice: numberInString;
-  maxPrice: numberInString;
-  tickSize: numberInString;
-}
-⋮----
-export interface SymbolPercentPriceFilter {
-  filterType: 'PERCENT_PRICE';
-  multiplierUp: numberInString;
-  multiplierDown: numberInString;
-  avgPriceMins: number;
-}
-⋮----
-export interface SymbolPercentPriceBySideFilter {
-  filterType: 'PERCENT_PRICE_BY_SIDE';
-  bidMultiplierUp: numberInString;
-  bidMultiplierDown: numberInString;
-  askMultiplierUp: numberInString;
-  askMultiplierDown: numberInString;
-  avgPriceMins: number;
-}
-⋮----
-export interface SymbolLegacyMinNotionalFilter {
-  filterType: 'MIN_NOTIONAL';
-  minNotional: numberInString;
-  applyToMarket: boolean;
-  avgPriceMins: number;
-}
-⋮----
-export interface SymbolLotSizeFilter {
-  filterType: 'LOT_SIZE';
-  minQty: numberInString;
-  maxQty: numberInString;
-  stepSize: numberInString;
-}
-⋮----
-export interface SymbolMinNotionalFilter {
-  filterType: 'NOTIONAL';
-  minNotional: numberInString;
-  applyMinToMarket: boolean;
-  maxNotional: numberInString;
-  applyMaxToMarket: boolean;
-  avgPriceMins: number;
-}
-⋮----
-export interface SymbolIcebergPartsFilter {
-  filterType: 'ICEBERG_PARTS';
-  limit: number;
-}
-⋮----
-export interface SymbolMarketLotSizeFilter {
-  filterType: 'MARKET_LOT_SIZE';
-  minQty: numberInString;
-  maxQty: numberInString;
-  stepSize: numberInString;
-}
-⋮----
-export interface SymbolMaxOrdersFilter {
-  filterType: 'MAX_NUM_ORDERS';
-  maxNumOrders: number;
-}
-⋮----
-export interface SymbolMaxAlgoOrdersFilter {
-  filterType: 'MAX_NUM_ALGO_ORDERS';
-  maxNumAlgoOrders: number;
-}
-⋮----
-export interface SymbolMaxIcebergOrdersFilter {
-  filterType: 'MAX_NUM_ICEBERG_ORDERS';
-  maxNumIcebergOrders: number;
-}
-⋮----
-export interface SymbolMaxPositionFilter {
-  filterType: 'MAX_POSITION';
-  maxPosition: numberInString;
-}
-⋮----
-export type SymbolFilter =
-  | SymbolPriceFilter
-  | SymbolPercentPriceFilter
-  | SymbolPercentPriceBySideFilter
-  | SymbolLegacyMinNotionalFilter
-  | SymbolLotSizeFilter
-  | SymbolMinNotionalFilter
-  | SymbolIcebergPartsFilter
-  | SymbolMarketLotSizeFilter
-  | SymbolMaxOrdersFilter
-  | SymbolMaxAlgoOrdersFilter
-  | SymbolMaxIcebergOrdersFilter
-  | SymbolMaxPositionFilter;
-⋮----
-export interface ExchangeMaxNumOrdersFilter {
-  filterType: 'EXCHANGE_MAX_NUM_ORDERS';
-  maxNumOrders: number;
-}
-⋮----
-export interface ExchangeMaxAlgoOrdersFilter {
-  filterType: 'EXCHANGE_MAX_ALGO_ORDERS';
-  maxNumAlgoOrders: number;
-}
-⋮----
-export type ExchangeFilter =
-  | ExchangeMaxNumOrdersFilter
-  | ExchangeMaxAlgoOrdersFilter;
-⋮----
-export type OrderBookPrice = numberInString;
-export type OrderBookAmount = numberInString;
-⋮----
-export type OrderBookRow = [OrderBookPrice, OrderBookAmount];
-⋮----
-export type OrderBookPriceFormatted = number;
-export type OrderBookAmountFormatted = number;
-export type OrderBookRowFormatted = [
-  OrderBookPriceFormatted,
-  OrderBookAmountFormatted,
-];
-⋮----
-export interface GenericCodeMsgError {
-  code: number;
-  msg: string;
-}
-⋮----
-export interface RowsWithTotal<T> {
-  rows: T[];
-  total: number;
-}
-⋮----
-export interface CoinStartEndLimit {
-  coin?: string;
-  startTime?: number;
-  endTime?: number;
-  limit?: number;
-}
-
-================
-File: src/websocket-client-legacy.ts
-================
-/* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable @typescript-eslint/no-unsafe-declaration-merging */
-import { EventEmitter } from 'events';
-import WebSocket from 'isomorphic-ws';
-⋮----
-import { KlineInterval } from './types/shared';
-import {
-  WsFormattedMessage,
-  WsUserDataEvents,
-} from './types/websockets/ws-events-formatted';
-import { WsRawMessage } from './types/websockets/ws-events-raw';
-import {
-  WebsocketClientOptions,
-  WSClientConfigurableOptions,
-  WsMarket,
-  WsResponse,
-} from './types/websockets/ws-general';
-import Beautifier from './util/beautifier';
-import { DefaultLogger } from './util/logger';
-import { appendEventIfMissing, RestClientOptions } from './util/requestUtils';
-import { neverGuard } from './util/typeGuards';
-import { ListenKeyStateCache } from './util/websockets/listen-key-state-cache';
-import { RestClientCache } from './util/websockets/rest-client-cache';
-import {
-  appendEventMarket,
-  getContextFromWsKey,
-  getLegacyWsStoreKeyWithContext,
-  parseEventTypeFromMessage,
-  parseRawWsMessageLegacy,
-  safeTerminateWs,
-  WS_LOGGER_CATEGORY,
-  WsKey,
-} from './util/websockets/websocket-util';
-import { WsStore } from './util/websockets/WsStore';
-import { WsConnectionStateEnum } from './util/websockets/WsStore.types';
-⋮----
-alpha: '', // Legacy client: alpha not supported; use WebsocketClient for alpha streams
-⋮----
-type WsEventInternalSrc = 'event' | 'function';
-⋮----
-type WebSocketWithMetadata = WebSocket & {
-  onping?: (event: unknown) => void;
-  onpong?: (event: unknown) => void;
-  wsKey?: WsKey | string;
-};
-⋮----
-export declare interface WebsocketClientV1 {
-  on(event: 'reply', listener: (event: WsResponse) => void): this;
-
-  on(event: 'message', listener: (event: WsRawMessage) => void): this;
-
-  on(
-    event: 'formattedMessage',
-    listener: (event: WsFormattedMessage) => void,
-  ): this;
-
-  on(
-    event: 'formattedUserDataMessage',
-    listener: (event: WsUserDataEvents) => void,
-  ): this;
-
-  on(
-    event: 'error',
-    listener: (event: { wsKey: WsKey; error: any; rawEvent?: string }) => void,
-  ): this;
-
-  on(
-    event: 'open' | 'reconnected',
-    listener: (event: {
-      wsKey: WsKey;
-      ws: WebSocket.Event;
-      event?: any;
-    }) => void,
-  ): this;
-
-  on(
-    event: 'reconnecting' | 'close',
-    listener: (event: { wsKey: WsKey; ws: WebSocket; event?: any }) => void,
-  ): this;
-}
-⋮----
-on(event: 'reply', listener: (event: WsResponse)
-⋮----
-on(event: 'message', listener: (event: WsRawMessage)
-⋮----
-on(
-    event: 'formattedMessage',
-    listener: (event: WsFormattedMessage) => void,
-  ): this;
-⋮----
-on(
-    event: 'formattedUserDataMessage',
-    listener: (event: WsUserDataEvents) => void,
-  ): this;
-⋮----
-on(
-    event: 'error',
-    listener: (event: { wsKey: WsKey; error: any; rawEvent?: string }) => void,
-  ): this;
-⋮----
-on(
-    event: 'open' | 'reconnected',
-    listener: (event: {
-      wsKey: WsKey;
-      ws: WebSocket.Event;
-      event?: any;
-    }) => void,
-  ): this;
-⋮----
-on(
-    event: 'reconnecting' | 'close',
-    listener: (event: { wsKey: WsKey; ws: WebSocket; event?: any }) => void,
-  ): this;
-⋮----
-/**
- * @deprecated This legacy websocket client creates one websocket connection per topic.
- *
- * If subscribing to a lot of topics, consider using the new multiplex `WebsocketClient`.
- *
- * To split your topics into smaller groups (one connection per group), simply make multiple multiplex WebsocketClient instances.
- */
-export class WebsocketClientV1 extends EventEmitter
-⋮----
-constructor(
-    options: WSClientConfigurableOptions,
-    logger?: typeof DefaultLogger,
-  )
-⋮----
-// Some defaults:
-⋮----
-// Automatically send an authentication op/request after a connection opens, for private connections.
-⋮----
-// Individual requests require a signature
-⋮----
-// add default error handling so this doesn't crash node (if the user didn't set a handler)
-⋮----
-private getRestClientOptions(): RestClientOptions
-⋮----
-public connectToWsUrl(
-    url: string,
-    wsKey?: WsKey | string,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-// Not sure these work in the browser, the traditional event listeners are required for ping/pong frames in node
-⋮----
-// Add ws connection with key to store
-⋮----
-public tryWsSend(wsKey: WsKey | string, wsMessage: string)
-⋮----
-public tryWsPing(wsKey: WsKey | string)
-⋮----
-// this.logger.trace(`Sending upstream ping: `, { ...loggerCategory, wsKey });
-⋮----
-// Binance allows unsolicited pongs, so we send both (though we expect a pong in response to our ping if the connection is still alive)
-⋮----
-private onWsOpen(ws: WebSocket.Event, wsKey: WsKey | string, wsUrl: string)
-⋮----
-private onWsClose(
-    event: any,
-    wsKey: WsKey | string,
-    ws: WebSocket,
-    wsUrl: string,
-  )
-⋮----
-// Clear any timers before we initiate revival
-⋮----
-// User data sockets include the listen key. To prevent accummulation in memory we should clean up old disconnected states
-⋮----
-private onWsMessage(
-    event: WebSocket.MessageEvent,
-    wsKey: WsKey | string,
-    source: WsEventInternalSrc,
-  )
-⋮----
-// Edge case where raw event does not include event type, detect using wsKey and mutate msg.e
-⋮----
-// Just closing the connection (with the last parameter as true) will handle cleanup and respawn
-⋮----
-// emit a separate event for user data messages
-⋮----
-private sendPing(wsKey: WsKey | string, wsUrl: string)
-⋮----
-private onWsPing(
-    event: any,
-    wsKey: WsKey | string,
-    ws: WebSocket,
-    source: WsEventInternalSrc,
-  )
-⋮----
-private onWsPong(
-    event: any,
-    wsKey: WsKey | string,
-    source: WsEventInternalSrc,
-  )
-⋮----
-/**
-   * Closes a connection, if it's even open. If open, this will trigger a reconnect asynchronously.
-   * If closed, trigger a reconnect immediately
-   */
-private executeReconnectableClose(
-    wsKey: WsKey | string,
-    reason: string,
-    wsUrl: string,
-  )
-⋮----
-public close(wsKey: WsKey | string, shouldReconnectAfterClose?: boolean)
-⋮----
-public closeAll(shouldReconnectAfterClose?: boolean)
-⋮----
-public closeWs(ws: WebSocket, shouldReconnectAfterClose?: boolean)
-⋮----
-private parseWsError(
-    context: string,
-    error: any,
-    wsKey: WsKey | string,
-    wsUrl: string,
-  )
-⋮----
-private reconnectWithDelay(
-    wsKey: WsKey | string,
-    connectionDelayMs: number,
-    wsUrl: string,
-  )
-⋮----
-// We'll set a new one once the new stream respawns, with a diff listenKey in the key
-⋮----
-private clearTimers(wsKey: WsKey | string)
-⋮----
-// Send a ping at intervals
-private clearPingTimer(wsKey: WsKey | string)
-⋮----
-// Expect a pong within a time limit
-private clearPongTimer(wsKey: WsKey | string)
-⋮----
-// Timer tracking that a reconnect is about to happen / in progress
-private clearReconnectTimer(wsKey: WsKey | string)
-⋮----
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-private getWsBaseUrl(market: WsMarket, wsKey?: WsKey | string): string
-⋮----
-public getWs(wsKey: WsKey | string): WebSocket | undefined
-⋮----
-private setWsState(wsKey: WsKey | string, state: WsConnectionStateEnum)
-⋮----
-/**
-   * Send WS message to subscribe to topics. Use subscribe() to call this.
-   */
-private requestSubscribeTopics(wsKey: WsKey | string, topics: string[])
-⋮----
-/**
-   * Send WS message to unsubscribe from topics. Use unsubscribe() to call this.
-   */
-private requestUnsubscribeTopics(wsKey: WsKey, topics: string[])
-⋮----
-/**
-   * Send WS message to unsubscribe from topics.
-   */
-public requestListSubscriptions(wsKey: WsKey, requestId: number)
-⋮----
-/**
-   * Send WS message to set property state
-   */
-public requestSetProperty(
-    wsKey: WsKey,
-    property: 'combined' | string,
-    value: any,
-    requestId: number,
-  )
-⋮----
-/**
-   * Send WS message to get property state
-   */
-public requestGetProperty(
-    wsKey: WsKey,
-    property: 'combined' | string,
-    requestId: number,
-  )
-⋮----
-/**
-   * --------------------------
-   * User data listen key tracking & persistence
-   * --------------------------
-   **/
-⋮----
-private setKeepAliveListenKeyTimer(
-    listenKey: string,
-    market: WsMarket,
-    ws: WebSocket,
-    wsKey: WsKey,
-    symbol?: string,
-    isTestnet?: boolean,
-  )
-⋮----
-// Set timer to keep WS alive every 50 minutes
-⋮----
-// 1000 * 60
-⋮----
-private sendKeepAliveForMarket(
-    listenKey: string,
-    market: WsMarket,
-    ws: WebSocket,
-    wsKey: WsKey,
-    symbol?: string,
-    isTestnet?: boolean,
-  )
-⋮----
-private async checkKeepAliveListenKey(
-    listenKey: string,
-    market: WsMarket,
-    ws: WebSocket,
-    wsKey: WsKey,
-    symbol?: string,
-    isTestnet?: boolean,
-  )
-⋮----
-// Simple way to test keep alive failure handling:
-// throw new Error(`Fake keep alive failure`);
-⋮----
-// code: -1125,
-// message: 'This listenKey does not exist.',
-⋮----
-// If max failurees reached, tear down and respawn if allowed
-⋮----
-// reconnect follows a less automatic workflow since this is tied to a listen key (which may need a new one).
-// Kill connection first, with instruction NOT to reconnect automatically
-⋮----
-// Then respawn a connection with a potentially new listen key (since the old one may be invalid now)
-⋮----
-private teardownUserDataListenKey(listenKey: string, ws?: WebSocket)
-⋮----
-private async respawnUserDataStream(
-    market: WsMarket,
-    symbol?: string,
-    isTestnet?: boolean,
-    respawnAttempt?: number,
-  ): Promise<void>
-⋮----
-// If another connection attempt is in progress for this listen key, don't initiate a retry or the risk is multiple connections on the same listen key
-⋮----
-// This timer should probably be tracked/singleton
-⋮----
-/**
-   * --------------------------
-   * Universal market websocket streams (may apply to one or more API markets)
-   * --------------------------
-   **/
-⋮----
-/**
-   * Subscribe to a universal market websocket stream
-   */
-⋮----
-public subscribeEndpoint(
-    endpoint: string,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to aggregate trades for a symbol in a market category
-   */
-public subscribeAggregateTrades(
-    symbol: string,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to trades for a symbol in a market category
-   * IMPORTANT: This topic for usdm and coinm is not listed in the api docs and might stop working without warning
-   */
-public subscribeTrades(
-    symbol: string,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to block trades for a symbol in spot markets.
-   */
-public subscribeBlockTrades(
-    symbol: string,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to coin index for a symbol in COINM Futures markets
-   * `_updateSpeedMs` is ignored (`<pair>@indexPrice@1s` was removed). Drop this arg in the next major.
-   */
-public subscribeCoinIndexPrice(
-    symbol: string,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    _updateSpeedMs: 1000 | 3000 = 3000,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-⋮----
-/**
-   * Subscribe to mark price for a symbol in a market category
-   */
-public subscribeMarkPrice(
-    symbol: string,
-    market: 'usdm' | 'coinm',
-    updateSpeedMs: 1000 | 3000 = 3000,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to mark price for all symbols in a market category
-   */
-public subscribeAllMarketMarkPrice(
-    market: 'usdm' | 'coinm',
-    updateSpeedMs: 1000 | 3000 = 3000,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to klines(candles) for a symbol in a market category
-   */
-public subscribeKlines(
-    symbol: string,
-    interval: KlineInterval,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to continuous contract klines(candles) for a symbol futures
-   */
-public subscribeContinuousContractKlines(
-    symbol: string,
-    contractType: 'perpetual' | 'current_quarter' | 'next_quarter',
-    interval: KlineInterval,
-    market: 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to index klines(candles) for a symbol in a coinm futures
-   */
-public subscribeIndexKlines(
-    symbol: string,
-    interval: KlineInterval,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to index klines(candles) for a symbol in a coinm futures
-   */
-public subscribeMarkPriceKlines(
-    symbol: string,
-    interval: KlineInterval,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to mini 24hr ticker for a symbol in market category.
-   */
-public subscribeSymbolMini24hrTicker(
-    symbol: string,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to mini 24hr mini ticker in market category.
-   */
-public subscribeAllMini24hrTickers(
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to 24hr ticker for a symbol in any market.
-   */
-public subscribeSymbol24hrTicker(
-    symbol: string,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to 24hr ticker in any market.
-   */
-public subscribeAll24hrTickers(
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to rolling window ticker statistics for all market symbols,
-   * computed over multiple windows. Note that only tickers that have
-   * changed will be present in the array.
-   *
-   * Notes:
-   * - Supported window sizes: 1h,4h,1d.
-   * - Supported markets: spot
-   */
-public subscribeAllRollingWindowTickers(
-    market: 'spot',
-    windowSize: '1h' | '4h' | '1d',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to best bid/ask for symbol in spot markets.
-   */
-public subscribeSymbolBookTicker(
-    symbol: string,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to best bid/ask for all symbols in spot markets.
-   */
-public subscribeAllBookTickers(
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to best bid/ask for symbol in spot markets.
-   */
-public subscribeSymbolLiquidationOrders(
-    symbol: string,
-    market: 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to best bid/ask for all symbols in spot markets.
-   */
-public subscribeAllLiquidationOrders(
-    market: 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to partial book depths (snapshots).
-   *
-   * Note:
-   * - spot only supports 1000ms or 100ms for updateMs
-   * - futures only support 100, 250 or 500ms for updateMs
-   *
-   * Use getContextFromWsKey(data.wsKey) to extract symbol from events
-   */
-public subscribePartialBookDepths(
-    symbol: string,
-    levels: 5 | 10 | 20,
-    updateMs: 100 | 250 | 500 | 1000,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to orderbook depth updates to locally manage an order book.
-   *
-   * Note that the updatems parameter depends on which market you're trading
-   *
-   * - Spot: https://binance-docs.github.io/apidocs/spot/en/#diff-depth-stream
-   * - USDM Futures: https://binance-docs.github.io/apidocs/futures/en/#diff-book-depth-streams
-   *
-   * Use getContextFromWsKey(data.wsKey) to extract symbol from events
-   */
-public subscribeDiffBookDepth(
-    symbol: string,
-    updateMs: 100 | 250 | 500 | 1000 = 100,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to best bid/ask for all symbols in spot markets.
-   */
-public subscribeContractInfoStream(
-    market: 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * --------------------------
-   * SPOT market websocket streams
-   * --------------------------
-   **/
-⋮----
-/**
-   * Subscribe to aggregate trades for a symbol in spot markets.
-   */
-public subscribeSpotAggregateTrades(
-    symbol: string,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to trades for a symbol in spot markets.
-   */
-public subscribeSpotTrades(
-    symbol: string,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to block trades for a symbol in spot markets.
-   */
-public subscribeSpotBlockTrades(
-    symbol: string,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to candles for a symbol in spot markets.
-   */
-public subscribeSpotKline(
-    symbol: string,
-    interval: KlineInterval,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to mini 24hr ticker for a symbol in spot markets.
-   */
-public subscribeSpotSymbolMini24hrTicker(
-    symbol: string,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to mini 24hr mini ticker in spot markets.
-   */
-public subscribeSpotAllMini24hrTickers(
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to 24hr ticker for a symbol in spot markets.
-   */
-public subscribeSpotSymbol24hrTicker(
-    symbol: string,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to 24hr ticker in spot markets.
-   */
-public subscribeSpotAll24hrTickers(forceNewConnection?: boolean): WebSocket
-⋮----
-/**
-   * Subscribe to best bid/ask for symbol in spot markets.
-   */
-public subscribeSpotSymbolBookTicker(
-    symbol: string,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to best bid/ask for all symbols in spot markets.
-   */
-public subscribeSpotAllBookTickers(forceNewConnection?: boolean): WebSocket
-⋮----
-/**
-   * Subscribe to top bid/ask levels for symbol in spot markets.
-   */
-public subscribeSpotPartialBookDepth(
-    symbol: string,
-    levels: 5 | 10 | 20,
-    updateMs: 1000 | 100 = 1000,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to spot orderbook depth updates to locally manage an order book.
-   */
-public subscribeSpotDiffBookDepth(
-    symbol: string,
-    updateMs: 1000 | 100 = 1000,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to a spot user data stream. Use REST client to generate and persist listen key.
-   * Supports spot, margin & isolated margin listen keys.
-   */
-public subscribeSpotUserDataStreamWithListenKey(
-    listenKey: string,
-    forceNewConnection?: boolean,
-    isReconnecting?: boolean,
-  ): WebSocket | undefined
-⋮----
-// Start & store timer to keep alive listen key (and handle expiration)
-⋮----
-/**
-   * Subscribe to spot user data stream - listen key is automaticallyr generated. Calling multiple times only opens one connection.
-   */
-public async subscribeSpotUserDataStream(
-    forceNewConnection?: boolean,
-    isReconnecting?: boolean,
-  ): Promise<WebSocket | undefined>
-⋮----
-/**
-   * Subscribe to margin user data stream - listen key is automatically generated.
-   */
-public async subscribeMarginUserDataStream(
-    forceNewConnection?: boolean,
-    isReconnecting?: boolean,
-  ): Promise<WebSocket | undefined>
-⋮----
-// Start & store timer to keep alive listen key (and handle expiration)
-⋮----
-/**
-   * Subscribe to isolated margin user data stream - listen key is automatically generated.
-   */
-public async subscribeIsolatedMarginUserDataStream(
-    symbol: string,
-    forceNewConnection?: boolean,
-    isReconnecting?: boolean,
-  ): Promise<WebSocket | undefined>
-⋮----
-// Start & store timer to keep alive listen key (and handle expiration)
-⋮----
-/**
-   * --------------------------
-   * End of SPOT market websocket streams
-   * --------------------------
-   **/
-⋮----
-/**
-   * Subscribe to USD-M Futures user data stream - listen key is automatically generated.
-   */
-public async subscribeUsdFuturesUserDataStream(
-    isTestnet?: boolean,
-    forceNewConnection?: boolean,
-    isReconnecting?: boolean,
-  ): Promise<WebSocket | undefined>
-⋮----
-// Necessary so client knows this is a reconnect
-⋮----
-// Start & store timer to keep alive listen key (and handle expiration)
-⋮----
-/**
-   * Subscribe to COIN-M Futures user data stream - listen key is automatically generated.
-   */
-public async subscribeCoinFuturesUserDataStream(
-    isTestnet?: boolean,
-    forceNewConnection?: boolean,
-    isReconnecting?: boolean,
-  ): Promise<WebSocket | undefined>
-⋮----
-// Necessary so client knows this is a reconnect
-⋮----
-// Start & store timer to keep alive listen key (and handle expiration)
 
 ================
 File: src/types/websockets/ws-api-responses.ts
@@ -11687,6 +10946,1275 @@ export type WsFormattedMessage =
   | WsMessage24hrTickerFormatted[]
   | WsMessageRollingWindowTickerFormatted[]
   | WsMessageMarkPriceEventFormatted[];
+
+================
+File: src/types/shared.ts
+================
+// Generic numeric value stored as a string. Can be parsed via parseInt or parseFloat.
+// Beautifier may convert these to number, if enabled.
+export type numberInString = string | number;
+⋮----
+export type ExchangeSymbol = string;
+⋮----
+export type BooleanString = 'true' | 'false';
+⋮----
+export type BinanceBaseUrlKey =
+  | 'spot'
+  | 'spot1'
+  | 'spot2'
+  | 'spot3'
+  | 'spot4'
+  | 'spottest'
+  | 'usdmtest'
+  | 'usdm'
+  | 'coinm'
+  | 'coinmtest'
+  | 'voptions'
+  | 'voptionstest'
+  | 'papi'
+  | 'www';
+⋮----
+/**
+ * Time in force. Note: `GTE_GTC` is not officially documented, use at your own risk.
+ */
+export type OrderTimeInForce =
+  | 'GTC'
+  | 'IOC'
+  | 'FOK'
+  | 'GTX'
+  | 'GTE_GTC'
+  | 'GTD'
+  | 'RPI';
+⋮----
+export type StringBoolean = 'TRUE' | 'FALSE';
+⋮----
+export type SideEffects =
+  | 'MARGIN_BUY'
+  | 'AUTO_REPAY'
+  | 'NO_SIDE_EFFECT'
+  | 'AUTO_BORROW_REPAY'
+  | 'NO_SIDE_EFFECT';
+⋮----
+/**
+ * ACK = confirmation of order acceptance (no placement/fill information)
+ * RESULT = fill state
+ * FULL = fill state + detail on fills and other detail
+ */
+export type OrderResponseType = 'ACK' | 'RESULT' | 'FULL';
+⋮----
+export type OrderIdProperty =
+  | 'newClientOrderId'
+  | 'newClientStrategyId'
+  | 'listClientOrderId'
+  | 'limitClientOrderId'
+  | 'stopClientOrderId'
+  | 'clientAlgoId'
+  | 'aboveClientOrderId'
+  | 'belowClientOrderId'
+  | 'workingClientOrderId'
+  | 'pendingAboveClientOrderId'
+  | 'pendingBelowClientOrderId'
+  | 'pendingClientOrderId';
+⋮----
+export type OrderSide = 'BUY' | 'SELL';
+⋮----
+export type OrderStatus =
+  | 'NEW'
+  | 'PENDING_NEW'
+  | 'PARTIALLY_FILLED'
+  | 'FILLED'
+  | 'CANCELED'
+  | 'PENDING_CANCEL'
+  | 'REJECTED'
+  | 'EXPIRED'
+  | 'EXPIRED_IN_MATCH';
+⋮----
+export type OrderExecutionType =
+  | 'NEW'
+  | 'CANCELED'
+  | 'REJECTED'
+  | 'TRADE'
+  | 'EXPIRED';
+⋮----
+export type OrderListContingencyType =
+  | 'OCO'
+  | 'OTO'
+  | 'OTOCO'
+  | 'OPO'
+  | 'OPOCO';
+⋮----
+// listStatusType
+export type OCOStatus = 'RESPONSE' | 'EXEC_STARTED' | 'ALL_DONE';
+⋮----
+// listOrderStatus
+export type OCOOrderStatus = 'EXECUTING' | 'ALL_DONE' | 'REJECT';
+⋮----
+export type OrderType =
+  | 'LIMIT'
+  | 'LIMIT_MAKER'
+  | 'MARKET'
+  | 'STOP_LOSS'
+  | 'STOP_LOSS_LIMIT'
+  | 'TAKE_PROFIT'
+  | 'TAKE_PROFIT_LIMIT';
+⋮----
+export type OrderListOrderType =
+  | 'STOP_LOSS_LIMIT'
+  | 'STOP_LOSS'
+  | 'LIMIT_MAKER'
+  | 'TAKE_PROFIT'
+  | 'TAKE_PROFIT_LIMIT';
+⋮----
+export type SelfTradePreventionMode =
+  | 'EXPIRE_TAKER'
+  | 'EXPIRE_MAKER'
+  | 'EXPIRE_BOTH'
+  | 'NONE'
+  | 'DECREMENT'
+  | 'TRANSFER';
+⋮----
+/** Spot expiry reasons. Unknown strings remain supported for forward compatibility. */
+export type SpotExpiryReason =
+  | 'NONE'
+  | 'REJECTED'
+  | 'EXCHANGE_CANCELED'
+  | 'OCO_TRIGGER'
+  | 'OTO_PHASE_ONE_EXPIRED'
+  | 'UNFILLED_IOC_QUANTITY_EXPIRED'
+  | 'UNFILLED_FOK_ORDER_EXPIRED'
+  | 'INSUFFICIENT_LIQUIDITY'
+  | 'EXECUTION_RULE_PRICE_RANGE_EXCEEDED'
+  | 'EXHAUSTED'
+  | 'INSUFFICIENT_QUOTE_NOTIONAL_LIMIT'
+  | (string & Record<never, never>);
+⋮----
+export type SpotEffectiveSelfTradePreventionMode =
+  | 'EXPIRE_MAKER'
+  | 'EXPIRE_BOTH'
+  | 'DECREMENT';
+⋮----
+export interface BasicAssetParam {
+  asset: string;
+}
+⋮----
+export interface BasicSymbolParam {
+  symbol: string;
+  isIsolated?: StringBoolean;
+}
+⋮----
+export interface SymbolArrayParam {
+  symbols: string[];
+}
+⋮----
+export interface BasicAssetPaginatedParams {
+  asset?: string;
+  startTime?: number;
+  endTime?: number;
+  limit?: number;
+}
+export interface BasicSymbolPaginatedParams {
+  symbol?: string;
+  startTime?: number;
+  endTime?: number;
+  limit?: number;
+}
+⋮----
+export interface SymbolPrice {
+  symbol: string;
+  price: numberInString;
+  time?: number;
+}
+⋮----
+// used by spot and usdm
+export interface OrderBookParams {
+  symbol: string;
+  limit?: 5 | 10 | 20 | 50 | 100 | 500 | 1000 | 5000;
+  symbolStatus?: string;
+}
+⋮----
+export type KlineInterval =
+  | '1s'
+  | '1m'
+  | '3m'
+  | '5m'
+  | '15m'
+  | '30m'
+  | '1h'
+  | '2h'
+  | '4h'
+  | '6h'
+  | '8h'
+  | '12h'
+  | '1d'
+  | '3d'
+  | '1w'
+  | '1M';
+⋮----
+export interface GetOrderParams {
+  symbol: string;
+  orderId?: number;
+  origClientOrderId?: string;
+}
+⋮----
+export interface GetOrderModifyHistoryParams {
+  symbol: string;
+  orderId?: number;
+  origClientOrderId?: string;
+  startTime?: number;
+  endTime?: number;
+  limit?: number;
+}
+⋮----
+export interface HistoricalTradesParams {
+  symbol: string;
+  limit?: number;
+  fromId?: number;
+}
+⋮----
+export interface KlinesParams {
+  symbol: string;
+  interval: KlineInterval;
+  startTime?: number;
+  endTime?: number;
+  timeZone?: string;
+  limit?: number;
+}
+⋮----
+export type Kline = [
+  number, // open time
+  numberInString, // open
+  numberInString, // high
+  numberInString, // low
+  numberInString, // close
+  numberInString, // volume
+  number, // close time
+  numberInString, // quote asset volume
+  number, // number of trades
+  numberInString, // taker buy base asset vol
+  numberInString, // taker buy quote asset vol
+  numberInString, // ignore?
+];
+⋮----
+number, // open time
+numberInString, // open
+numberInString, // high
+numberInString, // low
+numberInString, // close
+numberInString, // volume
+number, // close time
+numberInString, // quote asset volume
+number, // number of trades
+numberInString, // taker buy base asset vol
+numberInString, // taker buy quote asset vol
+numberInString, // ignore?
+⋮----
+/** @deprecated `FuturesKline` will be removed soon. Use `Kline` instead. **/
+export type FuturesKline = Kline;
+export interface RecentTradesParams {
+  symbol: string;
+  limit?: number;
+}
+⋮----
+export interface CancelOrderParams {
+  symbol: string;
+  orderId?: number;
+  origClientOrderId?: string;
+}
+⋮----
+export interface AmendKeepPriorityParams {
+  symbol: string;
+  orderId?: number;
+  origClientOrderId?: string;
+  newClientOrderId?: string;
+  newQty: numberInString;
+}
+⋮----
+export interface CancelOCOParams {
+  symbol: string;
+  orderListId?: number;
+  listClientOrderId?: string;
+  newClientOrderId?: string;
+}
+⋮----
+export interface NewOCOParams {
+  symbol: string;
+  listClientOrderId?: string;
+  side: OrderSide;
+  quantity: number;
+  limitClientOrderId?: string;
+  limitStrategyId?: number;
+  limitStrategyType?: number;
+  price: number;
+  limitIcebergQty?: number;
+  trailingDelta?: number;
+  stopClientOrderId?: string;
+  stopPrice: number;
+  stopStrategyId?: number;
+  stopStrategyType?: number;
+  stopLimitPrice?: number;
+  stopIcebergQty?: number;
+  stopLimitTimeInForce?: OrderTimeInForce;
+  newOrderRespType?: OrderResponseType;
+  /** For isolated margin trading only */
+  isIsolated?: StringBoolean;
+  /** Define a side effect, only for margin trading */
+  sideEffectType?: SideEffects;
+}
+⋮----
+/** For isolated margin trading only */
+⋮----
+/** Define a side effect, only for margin trading */
+⋮----
+export interface NewOrderListParams<
+  T extends OrderResponseType = OrderResponseType,
+> {
+  symbol: string;
+  listClientOrderId?: string;
+  side: OrderSide;
+  quantity: number;
+  aboveType: OrderListOrderType;
+  aboveClientOrderId?: string;
+  aboveIcebergQty?: number;
+  abovePrice?: number;
+  /** BUY only; Binance has not decided when this feature will be enabled. */
+  aboveQuoteNotionalLimit?: number;
+  aboveStopPrice?: number;
+  aboveTrailingDelta?: number;
+  aboveTimeInForce?: OrderTimeInForce;
+  aboveStrategyId?: number;
+  aboveStrategyType?: number;
+  belowType: OrderListOrderType;
+  belowClientOrderId?: string;
+  belowIcebergQty?: number;
+  belowPrice?: number;
+  /** BUY only; Binance has not decided when this feature will be enabled. */
+  belowQuoteNotionalLimit?: number;
+  belowStopPrice?: number;
+  belowTrailingDelta?: number;
+  belowTimeInForce?: OrderTimeInForce;
+  belowStrategyId?: number;
+  belowStrategyType?: number;
+  newOrderRespType?: T;
+  selfTradePreventionMode?: SelfTradePreventionMode;
+}
+⋮----
+/** BUY only; Binance has not decided when this feature will be enabled. */
+⋮----
+/** BUY only; Binance has not decided when this feature will be enabled. */
+⋮----
+export interface SymbolFromPaginatedRequestFromId {
+  symbol: string;
+  fromId?: number;
+  startTime?: number;
+  endTime?: number;
+  limit?: number;
+}
+⋮----
+export interface GetAllOrdersParams {
+  symbol: string;
+  orderId?: number;
+  startTime?: number;
+  endTime?: number;
+  limit?: number;
+}
+⋮----
+export interface RateLimiter {
+  rateLimitType: 'REQUEST_WEIGHT' | 'ORDERS' | 'RAW_REQUESTS';
+  interval: 'SECOND' | 'MINUTE' | 'DAY';
+  intervalNum: number;
+  limit: number;
+}
+⋮----
+export interface SymbolPriceFilter {
+  filterType: 'PRICE_FILTER';
+  minPrice: numberInString;
+  maxPrice: numberInString;
+  tickSize: numberInString;
+}
+⋮----
+export interface SymbolPercentPriceFilter {
+  filterType: 'PERCENT_PRICE';
+  multiplierUp: numberInString;
+  multiplierDown: numberInString;
+  avgPriceMins: number;
+}
+⋮----
+export interface SymbolPercentPriceBySideFilter {
+  filterType: 'PERCENT_PRICE_BY_SIDE';
+  bidMultiplierUp: numberInString;
+  bidMultiplierDown: numberInString;
+  askMultiplierUp: numberInString;
+  askMultiplierDown: numberInString;
+  avgPriceMins: number;
+}
+⋮----
+export interface SymbolLegacyMinNotionalFilter {
+  filterType: 'MIN_NOTIONAL';
+  minNotional: numberInString;
+  applyToMarket: boolean;
+  avgPriceMins: number;
+}
+⋮----
+export interface SymbolLotSizeFilter {
+  filterType: 'LOT_SIZE';
+  minQty: numberInString;
+  maxQty: numberInString;
+  stepSize: numberInString;
+}
+⋮----
+export interface SymbolMinNotionalFilter {
+  filterType: 'NOTIONAL';
+  minNotional: numberInString;
+  applyMinToMarket: boolean;
+  maxNotional: numberInString;
+  applyMaxToMarket: boolean;
+  avgPriceMins: number;
+}
+⋮----
+export interface SymbolIcebergPartsFilter {
+  filterType: 'ICEBERG_PARTS';
+  limit: number;
+}
+⋮----
+export interface SymbolMarketLotSizeFilter {
+  filterType: 'MARKET_LOT_SIZE';
+  minQty: numberInString;
+  maxQty: numberInString;
+  stepSize: numberInString;
+}
+⋮----
+export interface SymbolMaxOrdersFilter {
+  filterType: 'MAX_NUM_ORDERS';
+  maxNumOrders: number;
+}
+⋮----
+export interface SymbolMaxAlgoOrdersFilter {
+  filterType: 'MAX_NUM_ALGO_ORDERS';
+  maxNumAlgoOrders: number;
+}
+⋮----
+export interface SymbolMaxIcebergOrdersFilter {
+  filterType: 'MAX_NUM_ICEBERG_ORDERS';
+  maxNumIcebergOrders: number;
+}
+⋮----
+export interface SymbolMaxPositionFilter {
+  filterType: 'MAX_POSITION';
+  maxPosition: numberInString;
+}
+⋮----
+export type SymbolFilter =
+  | SymbolPriceFilter
+  | SymbolPercentPriceFilter
+  | SymbolPercentPriceBySideFilter
+  | SymbolLegacyMinNotionalFilter
+  | SymbolLotSizeFilter
+  | SymbolMinNotionalFilter
+  | SymbolIcebergPartsFilter
+  | SymbolMarketLotSizeFilter
+  | SymbolMaxOrdersFilter
+  | SymbolMaxAlgoOrdersFilter
+  | SymbolMaxIcebergOrdersFilter
+  | SymbolMaxPositionFilter;
+⋮----
+export interface ExchangeMaxNumOrdersFilter {
+  filterType: 'EXCHANGE_MAX_NUM_ORDERS';
+  maxNumOrders: number;
+}
+⋮----
+export interface ExchangeMaxAlgoOrdersFilter {
+  filterType: 'EXCHANGE_MAX_ALGO_ORDERS';
+  maxNumAlgoOrders: number;
+}
+⋮----
+export type ExchangeFilter =
+  | ExchangeMaxNumOrdersFilter
+  | ExchangeMaxAlgoOrdersFilter;
+⋮----
+export type OrderBookPrice = numberInString;
+export type OrderBookAmount = numberInString;
+⋮----
+export type OrderBookRow = [OrderBookPrice, OrderBookAmount];
+⋮----
+export type OrderBookPriceFormatted = number;
+export type OrderBookAmountFormatted = number;
+export type OrderBookRowFormatted = [
+  OrderBookPriceFormatted,
+  OrderBookAmountFormatted,
+];
+⋮----
+export interface GenericCodeMsgError {
+  code: number;
+  msg: string;
+}
+⋮----
+export interface RowsWithTotal<T> {
+  rows: T[];
+  total: number;
+}
+⋮----
+export interface CoinStartEndLimit {
+  coin?: string;
+  startTime?: number;
+  endTime?: number;
+  limit?: number;
+}
+
+================
+File: src/websocket-client-legacy.ts
+================
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-unsafe-declaration-merging */
+import { EventEmitter } from 'events';
+import WebSocket from 'isomorphic-ws';
+⋮----
+import { KlineInterval } from './types/shared';
+import {
+  WsFormattedMessage,
+  WsUserDataEvents,
+} from './types/websockets/ws-events-formatted';
+import { WsRawMessage } from './types/websockets/ws-events-raw';
+import {
+  WebsocketClientOptions,
+  WSClientConfigurableOptions,
+  WsMarket,
+  WsResponse,
+} from './types/websockets/ws-general';
+import Beautifier from './util/beautifier';
+import { DefaultLogger } from './util/logger';
+import { appendEventIfMissing, RestClientOptions } from './util/requestUtils';
+import { neverGuard } from './util/typeGuards';
+import { ListenKeyStateCache } from './util/websockets/listen-key-state-cache';
+import { RestClientCache } from './util/websockets/rest-client-cache';
+import {
+  appendEventMarket,
+  getContextFromWsKey,
+  getLegacyWsStoreKeyWithContext,
+  parseEventTypeFromMessage,
+  parseRawWsMessageLegacy,
+  safeTerminateWs,
+  WS_LOGGER_CATEGORY,
+  WsKey,
+} from './util/websockets/websocket-util';
+import { WsStore } from './util/websockets/WsStore';
+import { WsConnectionStateEnum } from './util/websockets/WsStore.types';
+⋮----
+alpha: '', // Legacy client: alpha not supported; use WebsocketClient for alpha streams
+⋮----
+type WsEventInternalSrc = 'event' | 'function';
+⋮----
+type WebSocketWithMetadata = WebSocket & {
+  onping?: (event: unknown) => void;
+  onpong?: (event: unknown) => void;
+  wsKey?: WsKey | string;
+};
+⋮----
+export declare interface WebsocketClientV1 {
+  on(event: 'reply', listener: (event: WsResponse) => void): this;
+
+  on(event: 'message', listener: (event: WsRawMessage) => void): this;
+
+  on(
+    event: 'formattedMessage',
+    listener: (event: WsFormattedMessage) => void,
+  ): this;
+
+  on(
+    event: 'formattedUserDataMessage',
+    listener: (event: WsUserDataEvents) => void,
+  ): this;
+
+  on(
+    event: 'error',
+    listener: (event: { wsKey: WsKey; error: any; rawEvent?: string }) => void,
+  ): this;
+
+  on(
+    event: 'open' | 'reconnected',
+    listener: (event: {
+      wsKey: WsKey;
+      ws: WebSocket.Event;
+      event?: any;
+    }) => void,
+  ): this;
+
+  on(
+    event: 'reconnecting' | 'close',
+    listener: (event: { wsKey: WsKey; ws: WebSocket; event?: any }) => void,
+  ): this;
+}
+⋮----
+on(event: 'reply', listener: (event: WsResponse)
+⋮----
+on(event: 'message', listener: (event: WsRawMessage)
+⋮----
+on(
+    event: 'formattedMessage',
+    listener: (event: WsFormattedMessage) => void,
+  ): this;
+⋮----
+on(
+    event: 'formattedUserDataMessage',
+    listener: (event: WsUserDataEvents) => void,
+  ): this;
+⋮----
+on(
+    event: 'error',
+    listener: (event: { wsKey: WsKey; error: any; rawEvent?: string }) => void,
+  ): this;
+⋮----
+on(
+    event: 'open' | 'reconnected',
+    listener: (event: {
+      wsKey: WsKey;
+      ws: WebSocket.Event;
+      event?: any;
+    }) => void,
+  ): this;
+⋮----
+on(
+    event: 'reconnecting' | 'close',
+    listener: (event: { wsKey: WsKey; ws: WebSocket; event?: any }) => void,
+  ): this;
+⋮----
+/**
+ * @deprecated This legacy websocket client creates one websocket connection per topic.
+ *
+ * If subscribing to a lot of topics, consider using the new multiplex `WebsocketClient`.
+ *
+ * To split your topics into smaller groups (one connection per group), simply make multiple multiplex WebsocketClient instances.
+ */
+export class WebsocketClientV1 extends EventEmitter
+⋮----
+constructor(
+    options: WSClientConfigurableOptions,
+    logger?: typeof DefaultLogger,
+  )
+⋮----
+// Some defaults:
+⋮----
+// Automatically send an authentication op/request after a connection opens, for private connections.
+⋮----
+// Individual requests require a signature
+⋮----
+// add default error handling so this doesn't crash node (if the user didn't set a handler)
+⋮----
+private getRestClientOptions(): RestClientOptions
+⋮----
+public connectToWsUrl(
+    url: string,
+    wsKey?: WsKey | string,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+// Not sure these work in the browser, the traditional event listeners are required for ping/pong frames in node
+⋮----
+// Add ws connection with key to store
+⋮----
+public tryWsSend(wsKey: WsKey | string, wsMessage: string)
+⋮----
+public tryWsPing(wsKey: WsKey | string)
+⋮----
+// this.logger.trace(`Sending upstream ping: `, { ...loggerCategory, wsKey });
+⋮----
+// Binance allows unsolicited pongs, so we send both (though we expect a pong in response to our ping if the connection is still alive)
+⋮----
+private onWsOpen(ws: WebSocket.Event, wsKey: WsKey | string, wsUrl: string)
+⋮----
+private onWsClose(
+    event: any,
+    wsKey: WsKey | string,
+    ws: WebSocket,
+    wsUrl: string,
+  )
+⋮----
+// Clear any timers before we initiate revival
+⋮----
+// User data sockets include the listen key. To prevent accummulation in memory we should clean up old disconnected states
+⋮----
+private onWsMessage(
+    event: WebSocket.MessageEvent,
+    wsKey: WsKey | string,
+    source: WsEventInternalSrc,
+  )
+⋮----
+// Edge case where raw event does not include event type, detect using wsKey and mutate msg.e
+⋮----
+// Just closing the connection (with the last parameter as true) will handle cleanup and respawn
+⋮----
+// emit a separate event for user data messages
+⋮----
+private sendPing(wsKey: WsKey | string, wsUrl: string)
+⋮----
+private onWsPing(
+    event: any,
+    wsKey: WsKey | string,
+    ws: WebSocket,
+    source: WsEventInternalSrc,
+  )
+⋮----
+private onWsPong(
+    event: any,
+    wsKey: WsKey | string,
+    source: WsEventInternalSrc,
+  )
+⋮----
+/**
+   * Closes a connection, if it's even open. If open, this will trigger a reconnect asynchronously.
+   * If closed, trigger a reconnect immediately
+   */
+private executeReconnectableClose(
+    wsKey: WsKey | string,
+    reason: string,
+    wsUrl: string,
+  )
+⋮----
+public close(wsKey: WsKey | string, shouldReconnectAfterClose?: boolean)
+⋮----
+public closeAll(shouldReconnectAfterClose?: boolean)
+⋮----
+public closeWs(ws: WebSocket, shouldReconnectAfterClose?: boolean)
+⋮----
+private parseWsError(
+    context: string,
+    error: any,
+    wsKey: WsKey | string,
+    wsUrl: string,
+  )
+⋮----
+private reconnectWithDelay(
+    wsKey: WsKey | string,
+    connectionDelayMs: number,
+    wsUrl: string,
+  )
+⋮----
+// We'll set a new one once the new stream respawns, with a diff listenKey in the key
+⋮----
+private clearTimers(wsKey: WsKey | string)
+⋮----
+// Send a ping at intervals
+private clearPingTimer(wsKey: WsKey | string)
+⋮----
+// Expect a pong within a time limit
+private clearPongTimer(wsKey: WsKey | string)
+⋮----
+// Timer tracking that a reconnect is about to happen / in progress
+private clearReconnectTimer(wsKey: WsKey | string)
+⋮----
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+private getWsBaseUrl(market: WsMarket, wsKey?: WsKey | string): string
+⋮----
+public getWs(wsKey: WsKey | string): WebSocket | undefined
+⋮----
+private setWsState(wsKey: WsKey | string, state: WsConnectionStateEnum)
+⋮----
+/**
+   * Send WS message to subscribe to topics. Use subscribe() to call this.
+   */
+private requestSubscribeTopics(wsKey: WsKey | string, topics: string[])
+⋮----
+/**
+   * Send WS message to unsubscribe from topics. Use unsubscribe() to call this.
+   */
+private requestUnsubscribeTopics(wsKey: WsKey, topics: string[])
+⋮----
+/**
+   * Send WS message to unsubscribe from topics.
+   */
+public requestListSubscriptions(wsKey: WsKey, requestId: number)
+⋮----
+/**
+   * Send WS message to set property state
+   */
+public requestSetProperty(
+    wsKey: WsKey,
+    property: 'combined' | string,
+    value: any,
+    requestId: number,
+  )
+⋮----
+/**
+   * Send WS message to get property state
+   */
+public requestGetProperty(
+    wsKey: WsKey,
+    property: 'combined' | string,
+    requestId: number,
+  )
+⋮----
+/**
+   * --------------------------
+   * User data listen key tracking & persistence
+   * --------------------------
+   **/
+⋮----
+private setKeepAliveListenKeyTimer(
+    listenKey: string,
+    market: WsMarket,
+    ws: WebSocket,
+    wsKey: WsKey,
+    symbol?: string,
+    isTestnet?: boolean,
+  )
+⋮----
+// Set timer to keep WS alive every 50 minutes
+⋮----
+// 1000 * 60
+⋮----
+private sendKeepAliveForMarket(
+    listenKey: string,
+    market: WsMarket,
+    ws: WebSocket,
+    wsKey: WsKey,
+    symbol?: string,
+    isTestnet?: boolean,
+  )
+⋮----
+private async checkKeepAliveListenKey(
+    listenKey: string,
+    market: WsMarket,
+    ws: WebSocket,
+    wsKey: WsKey,
+    symbol?: string,
+    isTestnet?: boolean,
+  )
+⋮----
+// Simple way to test keep alive failure handling:
+// throw new Error(`Fake keep alive failure`);
+⋮----
+// code: -1125,
+// message: 'This listenKey does not exist.',
+⋮----
+// If max failurees reached, tear down and respawn if allowed
+⋮----
+// reconnect follows a less automatic workflow since this is tied to a listen key (which may need a new one).
+// Kill connection first, with instruction NOT to reconnect automatically
+⋮----
+// Then respawn a connection with a potentially new listen key (since the old one may be invalid now)
+⋮----
+private teardownUserDataListenKey(listenKey: string, ws?: WebSocket)
+⋮----
+private async respawnUserDataStream(
+    market: WsMarket,
+    symbol?: string,
+    isTestnet?: boolean,
+    respawnAttempt?: number,
+  ): Promise<void>
+⋮----
+// If another connection attempt is in progress for this listen key, don't initiate a retry or the risk is multiple connections on the same listen key
+⋮----
+// This timer should probably be tracked/singleton
+⋮----
+/**
+   * --------------------------
+   * Universal market websocket streams (may apply to one or more API markets)
+   * --------------------------
+   **/
+⋮----
+/**
+   * Subscribe to a universal market websocket stream
+   */
+⋮----
+public subscribeEndpoint(
+    endpoint: string,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to aggregate trades for a symbol in a market category
+   */
+public subscribeAggregateTrades(
+    symbol: string,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to trades for a symbol in a market category
+   * IMPORTANT: This topic for usdm and coinm is not listed in the api docs and might stop working without warning
+   */
+public subscribeTrades(
+    symbol: string,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to block trades for a symbol in spot markets.
+   */
+public subscribeBlockTrades(
+    symbol: string,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to coin index for a symbol in COINM Futures markets
+   * `_updateSpeedMs` is ignored (`<pair>@indexPrice@1s` was removed). Drop this arg in the next major.
+   */
+public subscribeCoinIndexPrice(
+    symbol: string,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    _updateSpeedMs: 1000 | 3000 = 3000,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+⋮----
+/**
+   * Subscribe to mark price for a symbol in a market category
+   */
+public subscribeMarkPrice(
+    symbol: string,
+    market: 'usdm' | 'coinm',
+    updateSpeedMs: 1000 | 3000 = 3000,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to mark price for all symbols in a market category
+   */
+public subscribeAllMarketMarkPrice(
+    market: 'usdm' | 'coinm',
+    updateSpeedMs: 1000 | 3000 = 3000,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to klines(candles) for a symbol in a market category
+   */
+public subscribeKlines(
+    symbol: string,
+    interval: KlineInterval,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to continuous contract klines(candles) for a symbol futures
+   */
+public subscribeContinuousContractKlines(
+    symbol: string,
+    contractType: 'perpetual' | 'current_quarter' | 'next_quarter',
+    interval: KlineInterval,
+    market: 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to index klines(candles) for a symbol in a coinm futures
+   */
+public subscribeIndexKlines(
+    symbol: string,
+    interval: KlineInterval,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to index klines(candles) for a symbol in a coinm futures
+   */
+public subscribeMarkPriceKlines(
+    symbol: string,
+    interval: KlineInterval,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to mini 24hr ticker for a symbol in market category.
+   */
+public subscribeSymbolMini24hrTicker(
+    symbol: string,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to mini 24hr mini ticker in market category.
+   */
+public subscribeAllMini24hrTickers(
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to 24hr ticker for a symbol in any market.
+   */
+public subscribeSymbol24hrTicker(
+    symbol: string,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to 24hr ticker in any market.
+   */
+public subscribeAll24hrTickers(
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to rolling window ticker statistics for all market symbols,
+   * computed over multiple windows. Note that only tickers that have
+   * changed will be present in the array.
+   *
+   * Notes:
+   * - Supported window sizes: 1h,4h,1d.
+   * - Supported markets: spot
+   */
+public subscribeAllRollingWindowTickers(
+    market: 'spot',
+    windowSize: '1h' | '4h' | '1d',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to best bid/ask for symbol in spot markets.
+   */
+public subscribeSymbolBookTicker(
+    symbol: string,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to best bid/ask for all symbols in spot markets.
+   */
+public subscribeAllBookTickers(
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to best bid/ask for symbol in spot markets.
+   */
+public subscribeSymbolLiquidationOrders(
+    symbol: string,
+    market: 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to best bid/ask for all symbols in spot markets.
+   */
+public subscribeAllLiquidationOrders(
+    market: 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to partial book depths (snapshots).
+   *
+   * Note:
+   * - spot only supports 1000ms or 100ms for updateMs
+   * - futures only support 100, 250 or 500ms for updateMs
+   *
+   * Use getContextFromWsKey(data.wsKey) to extract symbol from events
+   */
+public subscribePartialBookDepths(
+    symbol: string,
+    levels: 5 | 10 | 20,
+    updateMs: 100 | 250 | 500 | 1000,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to orderbook depth updates to locally manage an order book.
+   *
+   * Note that the updatems parameter depends on which market you're trading
+   *
+   * - Spot: https://binance-docs.github.io/apidocs/spot/en/#diff-depth-stream
+   * - USDM Futures: https://binance-docs.github.io/apidocs/futures/en/#diff-book-depth-streams
+   *
+   * Use getContextFromWsKey(data.wsKey) to extract symbol from events
+   */
+public subscribeDiffBookDepth(
+    symbol: string,
+    updateMs: 100 | 250 | 500 | 1000 = 100,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to best bid/ask for all symbols in spot markets.
+   */
+public subscribeContractInfoStream(
+    market: 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * --------------------------
+   * SPOT market websocket streams
+   * --------------------------
+   **/
+⋮----
+/**
+   * Subscribe to aggregate trades for a symbol in spot markets.
+   */
+public subscribeSpotAggregateTrades(
+    symbol: string,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to trades for a symbol in spot markets.
+   */
+public subscribeSpotTrades(
+    symbol: string,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to block trades for a symbol in spot markets.
+   */
+public subscribeSpotBlockTrades(
+    symbol: string,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to candles for a symbol in spot markets.
+   */
+public subscribeSpotKline(
+    symbol: string,
+    interval: KlineInterval,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to mini 24hr ticker for a symbol in spot markets.
+   */
+public subscribeSpotSymbolMini24hrTicker(
+    symbol: string,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to mini 24hr mini ticker in spot markets.
+   */
+public subscribeSpotAllMini24hrTickers(
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to 24hr ticker for a symbol in spot markets.
+   */
+public subscribeSpotSymbol24hrTicker(
+    symbol: string,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to 24hr ticker in spot markets.
+   */
+public subscribeSpotAll24hrTickers(forceNewConnection?: boolean): WebSocket
+⋮----
+/**
+   * Subscribe to best bid/ask for symbol in spot markets.
+   */
+public subscribeSpotSymbolBookTicker(
+    symbol: string,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to best bid/ask for all symbols in spot markets.
+   */
+public subscribeSpotAllBookTickers(forceNewConnection?: boolean): WebSocket
+⋮----
+/**
+   * Subscribe to top bid/ask levels for symbol in spot markets.
+   */
+public subscribeSpotPartialBookDepth(
+    symbol: string,
+    levels: 5 | 10 | 20,
+    updateMs: 1000 | 100 = 1000,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to spot orderbook depth updates to locally manage an order book.
+   */
+public subscribeSpotDiffBookDepth(
+    symbol: string,
+    updateMs: 1000 | 100 = 1000,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to a spot user data stream. Use REST client to generate and persist listen key.
+   * Supports spot, margin & isolated margin listen keys.
+   */
+public subscribeSpotUserDataStreamWithListenKey(
+    listenKey: string,
+    forceNewConnection?: boolean,
+    isReconnecting?: boolean,
+  ): WebSocket | undefined
+⋮----
+// Start & store timer to keep alive listen key (and handle expiration)
+⋮----
+/**
+   * Subscribe to spot user data stream - listen key is automaticallyr generated. Calling multiple times only opens one connection.
+   */
+public async subscribeSpotUserDataStream(
+    forceNewConnection?: boolean,
+    isReconnecting?: boolean,
+  ): Promise<WebSocket | undefined>
+⋮----
+/**
+   * Subscribe to margin user data stream - listen key is automatically generated.
+   */
+public async subscribeMarginUserDataStream(
+    forceNewConnection?: boolean,
+    isReconnecting?: boolean,
+  ): Promise<WebSocket | undefined>
+⋮----
+// Start & store timer to keep alive listen key (and handle expiration)
+⋮----
+/**
+   * Subscribe to isolated margin user data stream - listen key is automatically generated.
+   */
+public async subscribeIsolatedMarginUserDataStream(
+    symbol: string,
+    forceNewConnection?: boolean,
+    isReconnecting?: boolean,
+  ): Promise<WebSocket | undefined>
+⋮----
+// Start & store timer to keep alive listen key (and handle expiration)
+⋮----
+/**
+   * --------------------------
+   * End of SPOT market websocket streams
+   * --------------------------
+   **/
+⋮----
+/**
+   * Subscribe to USD-M Futures user data stream - listen key is automatically generated.
+   */
+public async subscribeUsdFuturesUserDataStream(
+    isTestnet?: boolean,
+    forceNewConnection?: boolean,
+    isReconnecting?: boolean,
+  ): Promise<WebSocket | undefined>
+⋮----
+// Necessary so client knows this is a reconnect
+⋮----
+// Start & store timer to keep alive listen key (and handle expiration)
+⋮----
+/**
+   * Subscribe to COIN-M Futures user data stream - listen key is automatically generated.
+   */
+public async subscribeCoinFuturesUserDataStream(
+    isTestnet?: boolean,
+    forceNewConnection?: boolean,
+    isReconnecting?: boolean,
+  ): Promise<WebSocket | undefined>
+⋮----
+// Necessary so client knows this is a reconnect
+⋮----
+// Start & store timer to keep alive listen key (and handle expiration)
 
 ================
 File: src/types/websockets/ws-events-raw.ts
@@ -17601,6 +18129,8 @@ File: README.md
 
 Updated & performant JavaScript & Node.js SDK for the Binance REST APIs and WebSockets.
 
+Take a look at our dedicated [Binance API quickstart guides for major frameworks and JavaScript runtimes](#frameworks--quickstart-guides).
+
 Spot user data stream (listen key is created and kept alive for you):
 
 ```javascript
@@ -17646,6 +18176,7 @@ ws.subscribeSpotUserDataStream();
 ## Table of Contents
 
 - [Installation](#installation)
+  - [Frameworks & Quickstart Guides](#frameworks--quickstart-guides)
 - [Examples](#examples)
   - [REST API Examples](./examples/REST)
   - [WebSocket Examples](./examples/WebSockets)
@@ -17681,6 +18212,20 @@ ws.subscribeSpotUserDataStream();
 ## Installation
 
 `npm install binance --save`
+
+### Frameworks & Quickstart Guides
+
+Our complete Binance SDK supports all the major JavaScript runtimes. For maximum convenience, we've included guides to quickly get you started with the most popular runtimes. If you're not sure how to use this SDK with a runtime or framework not listed here, feel free to [open an issue on GitHub](https://github.com/sieblyio/binance/issues).
+
+| Runtime                    | Details                                                                                                                                                                                                                                                                                                                                                                                                      |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Backend (trading bots)     | Using [Node.js and JavaScript](https://sieblyio.github.io/docs/binance/environments/node.html), [Node.js and TypeScript](https://sieblyio.github.io/docs/binance/environments/typescript.html), [Bun](https://sieblyio.github.io/docs/binance/environments/bun.html), or [Deno](https://sieblyio.github.io/docs/binance/environments/deno.html). This is the recommendation for algorithmic trading systems. |
+| Frontend / Web Development | Using [React with Vite](https://sieblyio.github.io/docs/binance/environments/react.html) or [Vite with plain JavaScript](https://sieblyio.github.io/docs/binance/environments/vite.html). Display REST and WebSocket prices in the browser.                                                                                                                                                                  |
+| Next.js App Router         | Using the [Next.js App Router](https://sieblyio.github.io/docs/binance/environments/next.html) to serve the price from a Route Handler running on Node.js.                                                                                                                                                                                                                                                   |
+| Mobile (iOS & Android)     | Using [React Native with Expo for iOS and Android](https://sieblyio.github.io/docs/binance/environments/expo.html). The example guides you to display the current BTCUSDT price from Binance and stream updates over WebSockets.                                                                                                                                                                             |
+| Cloudflare Workers         | [Cloudflare Workers](https://sieblyio.github.io/docs/binance/environments/cloudflare-workers.html). Return a public price from a Worker, with a separate example for authenticated orders.                                                                                                                                                                                                                   |
+
+Refer to [runtime compatibility](https://sieblyio.github.io/docs/binance/compatibility.html) for a complete list of runtimes that we've actively tested, including setup guides.
 
 ## Examples
 
@@ -17719,9 +18264,11 @@ Check out our JavaScript/TypeScript/Node.js SDKs & Projects:
 
 ## Documentation
 
+The [Binance SDK documentation](https://sieblyio.github.io/docs/binance/) covers installation, client setup, public market data, authenticated trading, and WebSocket subscriptions.
+
 Most methods accept JS objects. These can be populated using parameters specified by Binance's API documentation.
 
-- Binance API Documentation
+- Binance exchange API reference
   - [ Spot ](https://developers.binance.com/docs/binance-spot-api-docs)
   - [ Derivatives ](https://developers.binance.com/docs/derivatives)
   - [ Margin ](https://developers.binance.com/docs/margin_trading)
@@ -19095,6 +19642,15 @@ export interface ExchangeInfo {
   exchangeFilters: ExchangeFilter[];
   symbols: SymbolExchangeInfo[];
 }
+⋮----
+export interface SpotOrderBookParams {
+  symbol: string;
+  /** Default: 100; max: 7500. */
+  limit?: number;
+  symbolStatus?: string;
+}
+⋮----
+/** Default: 100; max: 7500. */
 ⋮----
 export interface OrderBookResponse {
   lastUpdateId: number;
@@ -26448,7 +27004,6 @@ import {
   KlinesParams,
   NewOCOParams,
   NewOrderListParams,
-  OrderBookParams,
   OrderIdProperty,
   OrderResponseType,
   OrderType,
@@ -27005,6 +27560,7 @@ import {
   SpotExecutionRulesParams,
   SpotExecutionRulesResponse,
   SpotOrder,
+  SpotOrderBookParams,
   SpotReferencePriceCalculationResponse,
   SpotReferencePriceResult,
   StakingBasicParams,
@@ -27197,7 +27753,7 @@ getExchangeInfo(params?: ExchangeInfoParams): Promise<ExchangeInfo>
    *
    **/
 ⋮----
-getOrderBook(params: OrderBookParams): Promise<OrderBookResponse>
+getOrderBook(params: SpotOrderBookParams): Promise<OrderBookResponse>
 ⋮----
 getRecentTrades(params: RecentTradesParams): Promise<RawTrade[]>
 ⋮----
@@ -30266,7 +30822,7 @@ File: package.json
 ================
 {
   "name": "binance",
-  "version": "3.6.14",
+  "version": "3.6.15",
   "description": "Professional Node.js & JavaScript SDK for Binance REST APIs & WebSockets, with TypeScript & end-to-end tests.",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
