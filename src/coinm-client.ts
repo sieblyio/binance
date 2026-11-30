@@ -5,8 +5,12 @@ import {
   ClassicPortfolioMarginAccount,
   ClassicPortfolioMarginNotionalLimit,
   CoinMAccountTradeParams,
+  CoinMCancelAllAlgoOpenOrdersParams,
   CoinMOpenInterest,
   CoinMPositionTrade,
+  CoinMQueryAlgoOrderParams,
+  CoinMQueryAlgoOrderResponse,
+  CoinMQueryAllAlgoOrdersParams,
   CoinMSymbolOrderBookTicker,
   FundingRate,
   FuturesTransactionHistoryDownloadLink,
@@ -26,6 +30,7 @@ import {
   FuturesAlgoOrderResponse,
   FuturesCancelAlgoOrderParams,
   FuturesCancelAlgoOrderResponse,
+  FuturesCancelAllAlgoOpenOrdersResponse,
   FuturesCoinMAccountBalance,
   FuturesCoinMAccountInformation,
   FuturesCoinMBasisParams,
@@ -35,6 +40,7 @@ import {
   FuturesExchangeInfo,
   FuturesNewAlgoOrderParams,
   FuturesOrderBook,
+  FuturesQueryAlgoOrderResponse,
   FuturesQueryOpenAlgoOrdersParams,
   GetForceOrdersParams,
   GetIncomeHistoryParams,
@@ -405,10 +411,37 @@ export class CoinMClient extends BaseRestClient {
     return this.deletePrivate('dapi/v1/algoOrder', params);
   }
 
+  /**
+   * Cancel all open algo orders for a symbol.
+   */
+  cancelAllAlgoOpenOrders(
+    params: CoinMCancelAllAlgoOpenOrdersParams,
+  ): Promise<FuturesCancelAllAlgoOpenOrdersResponse> {
+    return this.deletePrivate('dapi/v1/algoOpenOrders', params);
+  }
+
+  /**
+   * Query an algo order.
+   */
+  getAlgoOrder(
+    params: CoinMQueryAlgoOrderParams,
+  ): Promise<CoinMQueryAlgoOrderResponse> {
+    return this.getPrivate('dapi/v1/algoOrder', params);
+  }
+
   getOpenAlgoOrders(
     params?: FuturesQueryOpenAlgoOrdersParams,
   ): Promise<FuturesAlgoOrderResponse[]> {
     return this.getPrivate('dapi/v1/openAlgoOrders', params);
+  }
+
+  /**
+   * Query algo order history.
+   */
+  getAllAlgoOrders(
+    params: CoinMQueryAllAlgoOrdersParams,
+  ): Promise<FuturesQueryAlgoOrderResponse[]> {
+    return this.getPrivate('dapi/v1/allAlgoOrders', params);
   }
 
   getForceOrders(params?: GetForceOrdersParams): Promise<ForceOrderResult[]> {

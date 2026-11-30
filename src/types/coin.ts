@@ -1,5 +1,35 @@
-import { FuturesContractType, PositionSide } from './futures';
+import {
+  FuturesContractType,
+  FuturesQueryAlgoOrderParams,
+  FuturesQueryAlgoOrderResponse,
+  PositionSide,
+} from './futures';
 import { numberInString, OrderSide } from './shared';
+
+export interface CoinMCancelAllAlgoOpenOrdersParams {
+  symbol: string;
+  recvWindow?: number;
+}
+
+export interface CoinMQueryAlgoOrderParams extends FuturesQueryAlgoOrderParams {
+  recvWindow?: number;
+}
+
+export interface CoinMQueryAlgoOrderResponse
+  extends FuturesQueryAlgoOrderResponse {
+  actualType?: string;
+  actualQty?: numberInString;
+}
+
+/** The query time period must be less than 7 days; defaults to the recent 7 days. */
+export interface CoinMQueryAllAlgoOrdersParams {
+  symbol: string;
+  algoId?: number;
+  startTime?: number;
+  endTime?: number;
+  limit?: number; // Default 500; max 1000
+  recvWindow?: number;
+}
 
 export interface PositionRisk {
   symbol: string;
