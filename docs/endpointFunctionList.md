@@ -714,82 +714,85 @@ This table includes all endpoints from the official Exchange API docs and corres
 
 | Function | AUTH | HTTP Method | Endpoint |
 | -------- | :------: | :------: | -------- |
-| [testConnectivity()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L128) |  | GET | `dapi/v1/ping` |
-| [getExchangeInfo()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L132) |  | GET | `dapi/v1/exchangeInfo` |
-| [getOrderBook()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L136) |  | GET | `dapi/v1/depth` |
-| [getRecentTrades()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L140) |  | GET | `dapi/v1/trades` |
-| [getHistoricalTrades()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L144) |  | GET | `dapi/v1/historicalTrades` |
-| [getAggregateTrades()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L150) |  | GET | `dapi/v1/aggTrades` |
-| [getMarkPrice()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L159) |  | GET | `dapi/v1/premiumIndex` |
-| [getFundingRateHistory()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L163) |  | GET | `dapi/v1/fundingRate` |
-| [getFundingRate()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L169) |  | GET | `dapi/v1/fundingInfo` |
-| [getKlines()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L173) |  | GET | `dapi/v1/klines` |
-| [getContinuousContractKlines()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L177) |  | GET | `dapi/v1/continuousKlines` |
-| [getIndexPriceKlines()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L183) |  | GET | `dapi/v1/indexPriceKlines` |
-| [getMarkPriceKlines()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L187) |  | GET | `dapi/v1/markPriceKlines` |
-| [getPremiumIndexKlines()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L191) |  | GET | `dapi/v1/premiumIndexKlines` |
-| [get24hrChangeStatistics()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L195) |  | GET | `dapi/v1/ticker/24hr` |
-| [getSymbolPriceTicker()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L202) |  | GET | `dapi/v1/ticker/price` |
-| [getSymbolOrderBookTicker()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L209) |  | GET | `dapi/v1/ticker/bookTicker` |
-| [getOpenInterest()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L218) |  | GET | `dapi/v1/openInterest` |
-| [getOpenInterestStatistics()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L222) |  | GET | `futures/data/openInterestHist` |
-| [getTopTradersLongShortAccountRatio()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L226) |  | GET | `futures/data/topLongShortAccountRatio` |
-| [getTopTradersLongShortPositionRatio()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L232) |  | GET | `futures/data/topLongShortPositionRatio` |
-| [getGlobalLongShortAccountRatio()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L238) |  | GET | `futures/data/globalLongShortAccountRatio` |
-| [getTakerBuySellVolume()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L244) |  | GET | `futures/data/takerBuySellVol` |
-| [getCompositeSymbolIndex()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L250) |  | GET | `futures/data/basis` |
-| [getIndexPriceConstituents()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L258) |  | GET | `dapi/v1/constituents` |
-| [getQuarterlyContractSettlementPrices()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L268) |  | GET | `futures/data/delivery-price` |
-| [submitNewOrder()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L280) | :closed_lock_with_key:  | POST | `dapi/v1/order` |
-| [submitMultipleOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L290) | :closed_lock_with_key:  | POST | `dapi/v1/batchOrders` |
-| [modifyOrder()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L307) | :closed_lock_with_key:  | PUT | `dapi/v1/order` |
-| [modifyMultipleOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L316) | :closed_lock_with_key:  | PUT | `dapi/v1/batchOrders` |
-| [getOrderModifyHistory()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L329) | :closed_lock_with_key:  | GET | `dapi/v1/orderAmendment` |
-| [cancelOrder()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L335) | :closed_lock_with_key:  | DELETE | `dapi/v1/order` |
-| [cancelMultipleOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L339) | :closed_lock_with_key:  | DELETE | `dapi/v1/batchOrders` |
-| [cancelAllOpenOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L359) | :closed_lock_with_key:  | DELETE | `dapi/v1/allOpenOrders` |
-| [setCancelOrdersOnTimeout()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L366) | :closed_lock_with_key:  | POST | `dapi/v1/countdownCancelAll` |
-| [getOrder()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L372) | :closed_lock_with_key:  | GET | `dapi/v1/order` |
-| [getAllOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L376) | :closed_lock_with_key:  | GET | `dapi/v1/allOrders` |
-| [getAllOpenOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L380) | :closed_lock_with_key:  | GET | `dapi/v1/openOrders` |
-| [getCurrentOpenOrder()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L384) | :closed_lock_with_key:  | GET | `dapi/v1/openOrder` |
-| [submitNewAlgoOrder()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L395) | :closed_lock_with_key:  | POST | `dapi/v1/algoOrder` |
-| [cancelAlgoOrder()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L402) | :closed_lock_with_key:  | DELETE | `dapi/v1/algoOrder` |
-| [getOpenAlgoOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L408) | :closed_lock_with_key:  | GET | `dapi/v1/openAlgoOrders` |
-| [getForceOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L414) | :closed_lock_with_key:  | GET | `dapi/v1/forceOrders` |
-| [getAccountTrades()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L418) | :closed_lock_with_key:  | GET | `dapi/v1/userTrades` |
-| [getPositions()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L424) | :closed_lock_with_key:  | GET | `dapi/v1/positionRisk` |
-| [setPositionMode()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L431) | :closed_lock_with_key:  | POST | `dapi/v1/positionSide/dual` |
-| [setMarginType()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L435) | :closed_lock_with_key:  | POST | `dapi/v1/marginType` |
-| [setLeverage()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L439) | :closed_lock_with_key:  | POST | `dapi/v1/leverage` |
-| [getADLQuantileEstimation()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L443) | :closed_lock_with_key:  | GET | `dapi/v1/adlQuantile` |
-| [setIsolatedPositionMargin()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L447) | :closed_lock_with_key:  | POST | `dapi/v1/positionMargin` |
-| [getPositionMarginChangeHistory()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L453) | :closed_lock_with_key:  | GET | `dapi/v1/positionMargin/history` |
-| [getBalance()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L464) | :closed_lock_with_key:  | GET | `dapi/v1/balance` |
-| [getAccountCommissionRate()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L468) | :closed_lock_with_key:  | GET | `dapi/v1/commissionRate` |
-| [getAccountInformation()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L474) | :closed_lock_with_key:  | GET | `dapi/v1/account` |
-| [getNotionalAndLeverageBrackets()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L481) | :closed_lock_with_key:  | GET | `dapi/v2/leverageBracket` |
-| [getCurrentPositionMode()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L490) | :closed_lock_with_key:  | GET | `dapi/v1/positionSide/dual` |
-| [getIncomeHistory()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L498) | :closed_lock_with_key:  | GET | `dapi/v1/income` |
-| [getDownloadIdForFuturesTransactionHistory()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L507) | :closed_lock_with_key:  | GET | `dapi/v1/income/asyn` |
-| [getFuturesTransactionHistoryDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L517) | :closed_lock_with_key:  | GET | `dapi/v1/income/asyn/id` |
-| [getDownloadIdForFuturesOrderHistory()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L523) | :closed_lock_with_key:  | GET | `dapi/v1/order/asyn` |
-| [getFuturesOrderHistoryDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L533) | :closed_lock_with_key:  | GET | `dapi/v1/order/asyn/id` |
-| [getDownloadIdForFuturesTradeHistory()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L539) | :closed_lock_with_key:  | GET | `dapi/v1/trade/asyn` |
-| [getFuturesTradeHistoryDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L549) | :closed_lock_with_key:  | GET | `dapi/v1/trade/asyn/id` |
-| [getClassicPortfolioMarginAccount()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L561) | :closed_lock_with_key:  | GET | `dapi/v1/pmAccountInfo` |
-| [getClassicPortfolioMarginNotionalLimits()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L570) | :closed_lock_with_key:  | GET | `dapi/v1/pmExchangeInfo` |
-| [getBrokerIfNewFuturesUser()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L589) | :closed_lock_with_key:  | GET | `dapi/v1/apiReferral/ifNewUser` |
-| [setBrokerCustomIdForClient()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L602) | :closed_lock_with_key:  | POST | `dapi/v1/apiReferral/customization` |
-| [getBrokerClientCustomIds()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L615) | :closed_lock_with_key:  | GET | `dapi/v1/apiReferral/customization` |
-| [getBrokerUserCustomId()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L632) | :closed_lock_with_key:  | GET | `dapi/v1/apiReferral/userCustomization` |
-| [getBrokerRebateDataOverview()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L641) | :closed_lock_with_key:  | GET | `dapi/v1/apiReferral/overview` |
-| [getBrokerUserTradeVolume()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L650) | :closed_lock_with_key:  | GET | `dapi/v1/apiReferral/tradeVol` |
-| [getBrokerRebateVolume()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L667) | :closed_lock_with_key:  | GET | `dapi/v1/apiReferral/rebateVol` |
-| [getBrokerTradeDetail()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L684) | :closed_lock_with_key:  | GET | `dapi/v1/apiReferral/traderSummary` |
-| [getFuturesUserDataListenKey()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L704) |  | POST | `dapi/v1/listenKey` |
-| [keepAliveFuturesUserDataListenKey()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L708) |  | PUT | `dapi/v1/listenKey` |
-| [closeFuturesUserDataListenKey()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L712) |  | DELETE | `dapi/v1/listenKey` |
+| [testConnectivity()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L134) |  | GET | `dapi/v1/ping` |
+| [getExchangeInfo()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L138) |  | GET | `dapi/v1/exchangeInfo` |
+| [getOrderBook()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L142) |  | GET | `dapi/v1/depth` |
+| [getRecentTrades()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L146) |  | GET | `dapi/v1/trades` |
+| [getHistoricalTrades()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L150) |  | GET | `dapi/v1/historicalTrades` |
+| [getAggregateTrades()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L156) |  | GET | `dapi/v1/aggTrades` |
+| [getMarkPrice()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L165) |  | GET | `dapi/v1/premiumIndex` |
+| [getFundingRateHistory()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L169) |  | GET | `dapi/v1/fundingRate` |
+| [getFundingRate()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L175) |  | GET | `dapi/v1/fundingInfo` |
+| [getKlines()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L179) |  | GET | `dapi/v1/klines` |
+| [getContinuousContractKlines()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L183) |  | GET | `dapi/v1/continuousKlines` |
+| [getIndexPriceKlines()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L189) |  | GET | `dapi/v1/indexPriceKlines` |
+| [getMarkPriceKlines()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L193) |  | GET | `dapi/v1/markPriceKlines` |
+| [getPremiumIndexKlines()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L197) |  | GET | `dapi/v1/premiumIndexKlines` |
+| [get24hrChangeStatistics()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L201) |  | GET | `dapi/v1/ticker/24hr` |
+| [getSymbolPriceTicker()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L208) |  | GET | `dapi/v1/ticker/price` |
+| [getSymbolOrderBookTicker()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L215) |  | GET | `dapi/v1/ticker/bookTicker` |
+| [getOpenInterest()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L224) |  | GET | `dapi/v1/openInterest` |
+| [getOpenInterestStatistics()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L228) |  | GET | `futures/data/openInterestHist` |
+| [getTopTradersLongShortAccountRatio()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L232) |  | GET | `futures/data/topLongShortAccountRatio` |
+| [getTopTradersLongShortPositionRatio()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L238) |  | GET | `futures/data/topLongShortPositionRatio` |
+| [getGlobalLongShortAccountRatio()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L244) |  | GET | `futures/data/globalLongShortAccountRatio` |
+| [getTakerBuySellVolume()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L250) |  | GET | `futures/data/takerBuySellVol` |
+| [getCompositeSymbolIndex()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L256) |  | GET | `futures/data/basis` |
+| [getIndexPriceConstituents()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L264) |  | GET | `dapi/v1/constituents` |
+| [getQuarterlyContractSettlementPrices()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L274) |  | GET | `futures/data/delivery-price` |
+| [submitNewOrder()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L286) | :closed_lock_with_key:  | POST | `dapi/v1/order` |
+| [submitMultipleOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L296) | :closed_lock_with_key:  | POST | `dapi/v1/batchOrders` |
+| [modifyOrder()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L313) | :closed_lock_with_key:  | PUT | `dapi/v1/order` |
+| [modifyMultipleOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L322) | :closed_lock_with_key:  | PUT | `dapi/v1/batchOrders` |
+| [getOrderModifyHistory()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L335) | :closed_lock_with_key:  | GET | `dapi/v1/orderAmendment` |
+| [cancelOrder()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L341) | :closed_lock_with_key:  | DELETE | `dapi/v1/order` |
+| [cancelMultipleOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L345) | :closed_lock_with_key:  | DELETE | `dapi/v1/batchOrders` |
+| [cancelAllOpenOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L365) | :closed_lock_with_key:  | DELETE | `dapi/v1/allOpenOrders` |
+| [setCancelOrdersOnTimeout()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L372) | :closed_lock_with_key:  | POST | `dapi/v1/countdownCancelAll` |
+| [getOrder()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L378) | :closed_lock_with_key:  | GET | `dapi/v1/order` |
+| [getAllOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L382) | :closed_lock_with_key:  | GET | `dapi/v1/allOrders` |
+| [getAllOpenOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L386) | :closed_lock_with_key:  | GET | `dapi/v1/openOrders` |
+| [getCurrentOpenOrder()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L390) | :closed_lock_with_key:  | GET | `dapi/v1/openOrder` |
+| [submitNewAlgoOrder()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L401) | :closed_lock_with_key:  | POST | `dapi/v1/algoOrder` |
+| [cancelAlgoOrder()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L408) | :closed_lock_with_key:  | DELETE | `dapi/v1/algoOrder` |
+| [cancelAllAlgoOpenOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L417) | :closed_lock_with_key:  | DELETE | `dapi/v1/algoOpenOrders` |
+| [getAlgoOrder()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L426) | :closed_lock_with_key:  | GET | `dapi/v1/algoOrder` |
+| [getOpenAlgoOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L432) | :closed_lock_with_key:  | GET | `dapi/v1/openAlgoOrders` |
+| [getAllAlgoOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L441) | :closed_lock_with_key:  | GET | `dapi/v1/allAlgoOrders` |
+| [getForceOrders()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L447) | :closed_lock_with_key:  | GET | `dapi/v1/forceOrders` |
+| [getAccountTrades()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L451) | :closed_lock_with_key:  | GET | `dapi/v1/userTrades` |
+| [getPositions()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L457) | :closed_lock_with_key:  | GET | `dapi/v1/positionRisk` |
+| [setPositionMode()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L464) | :closed_lock_with_key:  | POST | `dapi/v1/positionSide/dual` |
+| [setMarginType()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L468) | :closed_lock_with_key:  | POST | `dapi/v1/marginType` |
+| [setLeverage()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L472) | :closed_lock_with_key:  | POST | `dapi/v1/leverage` |
+| [getADLQuantileEstimation()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L476) | :closed_lock_with_key:  | GET | `dapi/v1/adlQuantile` |
+| [setIsolatedPositionMargin()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L480) | :closed_lock_with_key:  | POST | `dapi/v1/positionMargin` |
+| [getPositionMarginChangeHistory()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L486) | :closed_lock_with_key:  | GET | `dapi/v1/positionMargin/history` |
+| [getBalance()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L497) | :closed_lock_with_key:  | GET | `dapi/v1/balance` |
+| [getAccountCommissionRate()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L501) | :closed_lock_with_key:  | GET | `dapi/v1/commissionRate` |
+| [getAccountInformation()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L507) | :closed_lock_with_key:  | GET | `dapi/v1/account` |
+| [getNotionalAndLeverageBrackets()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L514) | :closed_lock_with_key:  | GET | `dapi/v2/leverageBracket` |
+| [getCurrentPositionMode()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L523) | :closed_lock_with_key:  | GET | `dapi/v1/positionSide/dual` |
+| [getIncomeHistory()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L531) | :closed_lock_with_key:  | GET | `dapi/v1/income` |
+| [getDownloadIdForFuturesTransactionHistory()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L540) | :closed_lock_with_key:  | GET | `dapi/v1/income/asyn` |
+| [getFuturesTransactionHistoryDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L550) | :closed_lock_with_key:  | GET | `dapi/v1/income/asyn/id` |
+| [getDownloadIdForFuturesOrderHistory()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L556) | :closed_lock_with_key:  | GET | `dapi/v1/order/asyn` |
+| [getFuturesOrderHistoryDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L566) | :closed_lock_with_key:  | GET | `dapi/v1/order/asyn/id` |
+| [getDownloadIdForFuturesTradeHistory()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L572) | :closed_lock_with_key:  | GET | `dapi/v1/trade/asyn` |
+| [getFuturesTradeHistoryDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L582) | :closed_lock_with_key:  | GET | `dapi/v1/trade/asyn/id` |
+| [getClassicPortfolioMarginAccount()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L594) | :closed_lock_with_key:  | GET | `dapi/v1/pmAccountInfo` |
+| [getClassicPortfolioMarginNotionalLimits()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L603) | :closed_lock_with_key:  | GET | `dapi/v1/pmExchangeInfo` |
+| [getBrokerIfNewFuturesUser()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L622) | :closed_lock_with_key:  | GET | `dapi/v1/apiReferral/ifNewUser` |
+| [setBrokerCustomIdForClient()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L635) | :closed_lock_with_key:  | POST | `dapi/v1/apiReferral/customization` |
+| [getBrokerClientCustomIds()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L648) | :closed_lock_with_key:  | GET | `dapi/v1/apiReferral/customization` |
+| [getBrokerUserCustomId()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L665) | :closed_lock_with_key:  | GET | `dapi/v1/apiReferral/userCustomization` |
+| [getBrokerRebateDataOverview()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L674) | :closed_lock_with_key:  | GET | `dapi/v1/apiReferral/overview` |
+| [getBrokerUserTradeVolume()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L683) | :closed_lock_with_key:  | GET | `dapi/v1/apiReferral/tradeVol` |
+| [getBrokerRebateVolume()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L700) | :closed_lock_with_key:  | GET | `dapi/v1/apiReferral/rebateVol` |
+| [getBrokerTradeDetail()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L717) | :closed_lock_with_key:  | GET | `dapi/v1/apiReferral/traderSummary` |
+| [getFuturesUserDataListenKey()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L737) |  | POST | `dapi/v1/listenKey` |
+| [keepAliveFuturesUserDataListenKey()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L741) |  | PUT | `dapi/v1/listenKey` |
+| [closeFuturesUserDataListenKey()](https://github.com/sieblyio/binance/blob/master/src/coinm-client.ts#L745) |  | DELETE | `dapi/v1/listenKey` |
 
 # portfolio-client.ts
 
@@ -797,119 +800,125 @@ This table includes all endpoints from the official Exchange API docs and corres
 
 | Function | AUTH | HTTP Method | Endpoint |
 | -------- | :------: | :------: | -------- |
-| [testConnectivity()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L170) |  | GET | `papi/v1/ping` |
-| [signTradFiPerpsContract()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L174) | :closed_lock_with_key:  | POST | `papi/v1/um/stock/contract` |
-| [submitNewUMOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L184) | :closed_lock_with_key:  | POST | `papi/v1/um/order` |
-| [submitNewUMConditionalOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L194) | :closed_lock_with_key:  | POST | `papi/v1/um/conditional/order` |
-| [submitNewUMAlgoOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L201) | :closed_lock_with_key:  | POST | `papi/v1/um/algo/order` |
-| [submitNewCMOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L208) | :closed_lock_with_key:  | POST | `papi/v1/cm/order` |
-| [submitNewCMConditionalOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L215) | :closed_lock_with_key:  | POST | `papi/v1/cm/conditional/order` |
-| [submitNewMarginOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L222) | :closed_lock_with_key:  | POST | `papi/v1/margin/order` |
-| [submitMarginLoan()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L229) | :closed_lock_with_key:  | POST | `papi/v1/marginLoan` |
-| [submitMarginRepay()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L235) | :closed_lock_with_key:  | POST | `papi/v1/repayLoan` |
-| [submitNewMarginOCO()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L241) | :closed_lock_with_key:  | POST | `papi/v1/margin/order/oco` |
-| [cancelUMOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L250) | :closed_lock_with_key:  | DELETE | `papi/v1/um/order` |
-| [cancelAllUMOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L256) | :closed_lock_with_key:  | DELETE | `papi/v1/um/allOpenOrders` |
-| [cancelUMConditionalOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L266) | :closed_lock_with_key:  | DELETE | `papi/v1/um/conditional/order` |
-| [cancelUMAlgoOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L272) | :closed_lock_with_key:  | DELETE | `papi/v1/um/algo/order` |
-| [cancelAllUMConditionalOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L281) | :closed_lock_with_key:  | DELETE | `papi/v1/um/conditional/allOpenOrders` |
-| [cancelAllUMAlgoOpenOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L288) | :closed_lock_with_key:  | DELETE | `papi/v1/um/algo/allOpenOrders` |
-| [cancelCMOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L294) | :closed_lock_with_key:  | DELETE | `papi/v1/cm/order` |
-| [cancelAllCMOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L300) | :closed_lock_with_key:  | DELETE | `papi/v1/cm/allOpenOrders` |
-| [cancelCMConditionalOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L307) | :closed_lock_with_key:  | DELETE | `papi/v1/cm/conditional/order` |
-| [cancelAllCMConditionalOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L313) | :closed_lock_with_key:  | DELETE | `papi/v1/cm/conditional/allOpenOrders` |
-| [cancelMarginOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L320) | :closed_lock_with_key:  | DELETE | `papi/v1/margin/order` |
-| [cancelMarginOCO()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L326) | :closed_lock_with_key:  | DELETE | `papi/v1/margin/orderList` |
-| [cancelAllMarginOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L332) | :closed_lock_with_key:  | DELETE | `papi/v1/margin/allOpenOrders` |
-| [modifyUMOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L338) | :closed_lock_with_key:  | PUT | `papi/v1/um/order` |
-| [modifyCMOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L344) | :closed_lock_with_key:  | PUT | `papi/v1/cm/order` |
-| [getUMOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L350) | :closed_lock_with_key:  | GET | `papi/v1/um/order` |
-| [getAllUMOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L354) | :closed_lock_with_key:  | GET | `papi/v1/um/allOrders` |
-| [getUMOpenOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L360) | :closed_lock_with_key:  | GET | `papi/v1/um/openOrder` |
-| [getAllUMOpenOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L366) | :closed_lock_with_key:  | GET | `papi/v1/um/openOrders` |
-| [getAllUMConditionalOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L373) | :closed_lock_with_key:  | GET | `papi/v1/um/conditional/allOrders` |
-| [getAllUMAlgoOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L379) | :closed_lock_with_key:  | GET | `papi/v1/um/algo/allAlgoOrders` |
-| [getUMOpenConditionalOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L388) | :closed_lock_with_key:  | GET | `papi/v1/um/conditional/openOrders` |
-| [getUMAlgoOpenOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L394) | :closed_lock_with_key:  | GET | `papi/v1/um/algo/openAlgoOrders` |
-| [getUMOpenConditionalOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L403) | :closed_lock_with_key:  | GET | `papi/v1/um/conditional/openOrder` |
-| [getUMAlgoOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L409) | :closed_lock_with_key:  | GET | `papi/v1/um/algo/algoOrder` |
-| [getUMConditionalOrderHistory()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L418) | :closed_lock_with_key:  | GET | `papi/v1/um/conditional/orderHistory` |
-| [getCMOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L424) | :closed_lock_with_key:  | GET | `papi/v1/cm/order` |
-| [getAllCMOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L428) | :closed_lock_with_key:  | GET | `papi/v1/cm/allOrders` |
-| [getCMOpenOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L434) | :closed_lock_with_key:  | GET | `papi/v1/cm/openOrder` |
-| [getAllCMOpenOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L440) | :closed_lock_with_key:  | GET | `papi/v1/cm/openOrders` |
-| [getCMOpenConditionalOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L447) | :closed_lock_with_key:  | GET | `papi/v1/cm/conditional/openOrders` |
-| [getCMOpenConditionalOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L453) | :closed_lock_with_key:  | GET | `papi/v1/cm/conditional/openOrder` |
-| [getAllCMConditionalOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L461) | :closed_lock_with_key:  | GET | `papi/v1/cm/conditional/allOrders` |
-| [getCMConditionalOrderHistory()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L467) | :closed_lock_with_key:  | GET | `papi/v1/cm/conditional/orderHistory` |
-| [getUMForceOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L473) | :closed_lock_with_key:  | GET | `papi/v1/um/forceOrders` |
-| [getCMForceOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L479) | :closed_lock_with_key:  | GET | `papi/v1/cm/forceOrders` |
-| [getUMOrderModificationHistory()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L485) | :closed_lock_with_key:  | GET | `papi/v1/um/orderAmendment` |
-| [getCMOrderModificationHistory()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L491) | :closed_lock_with_key:  | GET | `papi/v1/cm/orderAmendment` |
-| [getMarginForceOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L497) | :closed_lock_with_key:  | GET | `papi/v1/margin/forceOrders` |
-| [getUMTrades()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L504) | :closed_lock_with_key:  | GET | `papi/v1/um/userTrades` |
-| [getCMTrades()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L508) | :closed_lock_with_key:  | GET | `papi/v1/cm/userTrades` |
-| [getUMADLQuantile()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L512) | :closed_lock_with_key:  | GET | `papi/v1/um/adlQuantile` |
-| [getCMADLQuantile()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L521) | :closed_lock_with_key:  | GET | `papi/v1/cm/adlQuantile` |
-| [toggleUMFeeBurn()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L530) | :closed_lock_with_key:  | POST | `papi/v1/um/feeBurn` |
-| [getUMFeeBurnStatus()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L536) | :closed_lock_with_key:  | GET | `papi/v1/um/feeBurn` |
-| [getMarginOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L540) | :closed_lock_with_key:  | GET | `papi/v1/margin/order` |
-| [getMarginOpenOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L546) | :closed_lock_with_key:  | GET | `papi/v1/margin/openOrders` |
-| [getAllMarginOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L552) | :closed_lock_with_key:  | GET | `papi/v1/margin/allOrders` |
-| [getMarginOCO()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L558) | :closed_lock_with_key:  | GET | `papi/v1/margin/orderList` |
-| [getAllMarginOCO()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L564) | :closed_lock_with_key:  | GET | `papi/v1/margin/allOrderList` |
-| [getMarginOpenOCO()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L570) | :closed_lock_with_key:  | GET | `papi/v1/margin/openOrderList` |
-| [getMarginTrades()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L574) | :closed_lock_with_key:  | GET | `papi/v1/margin/myTrades` |
-| [repayMarginDebt()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L580) | :closed_lock_with_key:  | POST | `papi/v1/margin/repay-debt` |
-| [getBalance()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L592) | :closed_lock_with_key:  | GET | `papi/v1/balance` |
-| [getAccountInfo()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L596) | :closed_lock_with_key:  | GET | `papi/v1/account` |
-| [getMarginMaxBorrow()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L600) | :closed_lock_with_key:  | GET | `papi/v1/margin/maxBorrowable` |
-| [getMarginMaxWithdraw()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L607) | :closed_lock_with_key:  | GET | `papi/v1/margin/maxWithdraw` |
-| [getUMPosition()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L613) | :closed_lock_with_key:  | GET | `papi/v1/um/positionRisk` |
-| [getCMPosition()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L617) | :closed_lock_with_key:  | GET | `papi/v1/cm/positionRisk` |
-| [updateUMLeverage()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L630) | :closed_lock_with_key:  | POST | `papi/v1/um/leverage` |
-| [updateCMLeverage()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L638) | :closed_lock_with_key:  | POST | `papi/v1/cm/leverage` |
-| [updateUMPositionMode()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L646) | :closed_lock_with_key:  | POST | `papi/v1/um/positionSide/dual` |
-| [updateCMPositionMode()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L655) | :closed_lock_with_key:  | POST | `papi/v1/cm/positionSide/dual` |
-| [getUMPositionMode()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L664) | :closed_lock_with_key:  | GET | `papi/v1/um/positionSide/dual` |
-| [getCMPositionMode()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L670) | :closed_lock_with_key:  | GET | `papi/v1/cm/positionSide/dual` |
-| [getUMLeverageBrackets()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L676) | :closed_lock_with_key:  | GET | `papi/v1/um/leverageBracket` |
-| [getCMLeverageBrackets()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L686) | :closed_lock_with_key:  | GET | `papi/v1/cm/leverageBracket` |
-| [getUMTradingStatus()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L695) | :closed_lock_with_key:  | GET | `papi/v1/um/apiTradingStatus` |
-| [getUMCommissionRate()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L701) | :closed_lock_with_key:  | GET | `papi/v1/um/commissionRate` |
-| [getCMCommissionRate()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L709) | :closed_lock_with_key:  | GET | `papi/v1/cm/commissionRate` |
-| [getMarginLoanRecords()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L717) | :closed_lock_with_key:  | GET | `papi/v1/margin/marginLoan` |
-| [getMarginRepayRecords()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L724) | :closed_lock_with_key:  | GET | `papi/v1/margin/repayLoan` |
-| [getAutoRepayFuturesStatus()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L731) | :closed_lock_with_key:  | GET | `papi/v1/repay-futures-switch` |
-| [updateAutoRepayFuturesStatus()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L737) | :closed_lock_with_key:  | POST | `papi/v1/repay-futures-switch` |
-| [getMarginInterestHistory()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L745) | :closed_lock_with_key:  | GET | `papi/v1/margin/marginInterestHistory` |
-| [repayFuturesNegativeBalance()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L752) | :closed_lock_with_key:  | POST | `papi/v1/repay-futures-negative-balance` |
-| [getPortfolioNegativeBalanceInterestHistory()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L758) | :closed_lock_with_key:  | GET | `papi/v1/portfolio/interest-history` |
-| [autoCollectFunds()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L764) | :closed_lock_with_key:  | POST | `papi/v1/auto-collection` |
-| [transferAssetFuturesMargin()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L777) | :closed_lock_with_key:  | POST | `papi/v1/asset-collection` |
-| [transferBNB()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L787) | :closed_lock_with_key:  | POST | `papi/v1/bnb-transfer` |
-| [getUMIncomeHistory()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L800) | :closed_lock_with_key:  | GET | `papi/v1/um/income` |
-| [getCMIncomeHistory()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L810) | :closed_lock_with_key:  | GET | `papi/v1/cm/income` |
-| [getUMAccount()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L816) | :closed_lock_with_key:  | GET | `papi/v1/um/account` |
-| [getCMAccount()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L823) | :closed_lock_with_key:  | GET | `papi/v1/cm/account` |
-| [getUMAccountConfig()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L830) | :closed_lock_with_key:  | GET | `papi/v1/um/accountConfig` |
-| [getUMSymbolConfig()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L834) | :closed_lock_with_key:  | GET | `papi/v1/um/symbolConfig` |
-| [getUMAccountV2()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L840) | :closed_lock_with_key:  | GET | `papi/v2/um/account` |
-| [getCMTradeHistoryDownloadId()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L852) | :closed_lock_with_key:  | GET | `papi/v1/cm/trade/asyn` |
-| [getCMTradeDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L863) | :closed_lock_with_key:  | GET | `papi/v1/cm/trade/asyn/id` |
-| [getCMOrderHistoryDownloadId()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L874) | :closed_lock_with_key:  | GET | `papi/v1/cm/order/asyn` |
-| [getCMOrderDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L885) | :closed_lock_with_key:  | GET | `papi/v1/cm/order/asyn/id` |
-| [getCMTransactionHistoryDownloadId()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L896) | :closed_lock_with_key:  | GET | `papi/v1/cm/income/asyn` |
-| [getCMTransactionDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L907) | :closed_lock_with_key:  | GET | `papi/v1/cm/income/asyn/id` |
-| [getUMTradeHistoryDownloadId()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L913) | :closed_lock_with_key:  | GET | `papi/v1/um/trade/asyn` |
-| [getUMTradeDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L923) | :closed_lock_with_key:  | GET | `papi/v1/um/trade/asyn/id` |
-| [getUMOrderHistoryDownloadId()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L929) | :closed_lock_with_key:  | GET | `papi/v1/um/order/asyn` |
-| [getUMOrderDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L939) | :closed_lock_with_key:  | GET | `papi/v1/um/order/asyn/id` |
-| [getUMTransactionHistoryDownloadId()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L945) | :closed_lock_with_key:  | GET | `papi/v1/um/income/asyn` |
-| [getUMTransactionDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L955) | :closed_lock_with_key:  | GET | `papi/v1/um/income/asyn/id` |
-| [getPMUserDataListenKey()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L994) |  | POST | `papi/v1/listenKey` |
-| [keepAlivePMUserDataListenKey()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L998) |  | PUT | `papi/v1/listenKey` |
-| [closePMUserDataListenKey()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L1002) |  | DELETE | `papi/v1/listenKey` |
+| [testConnectivity()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L180) |  | GET | `papi/v1/ping` |
+| [signTradFiPerpsContract()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L184) | :closed_lock_with_key:  | POST | `papi/v1/um/stock/contract` |
+| [submitNewUMOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L194) | :closed_lock_with_key:  | POST | `papi/v1/um/order` |
+| [submitNewUMConditionalOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L204) | :closed_lock_with_key:  | POST | `papi/v1/um/conditional/order` |
+| [submitNewUMAlgoOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L211) | :closed_lock_with_key:  | POST | `papi/v1/um/algo/order` |
+| [submitNewCMOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L218) | :closed_lock_with_key:  | POST | `papi/v1/cm/order` |
+| [submitNewCMConditionalOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L228) | :closed_lock_with_key:  | POST | `papi/v1/cm/conditional/order` |
+| [submitNewCMAlgoOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L238) | :closed_lock_with_key:  | POST | `papi/v1/cm/algo/order` |
+| [submitNewMarginOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L245) | :closed_lock_with_key:  | POST | `papi/v1/margin/order` |
+| [submitMarginLoan()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L252) | :closed_lock_with_key:  | POST | `papi/v1/marginLoan` |
+| [submitMarginRepay()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L258) | :closed_lock_with_key:  | POST | `papi/v1/repayLoan` |
+| [submitNewMarginOCO()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L264) | :closed_lock_with_key:  | POST | `papi/v1/margin/order/oco` |
+| [cancelUMOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L273) | :closed_lock_with_key:  | DELETE | `papi/v1/um/order` |
+| [cancelAllUMOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L279) | :closed_lock_with_key:  | DELETE | `papi/v1/um/allOpenOrders` |
+| [cancelUMConditionalOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L289) | :closed_lock_with_key:  | DELETE | `papi/v1/um/conditional/order` |
+| [cancelUMAlgoOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L295) | :closed_lock_with_key:  | DELETE | `papi/v1/um/algo/order` |
+| [cancelAllUMConditionalOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L304) | :closed_lock_with_key:  | DELETE | `papi/v1/um/conditional/allOpenOrders` |
+| [cancelAllUMAlgoOpenOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L311) | :closed_lock_with_key:  | DELETE | `papi/v1/um/algo/allOpenOrders` |
+| [cancelCMOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L317) | :closed_lock_with_key:  | DELETE | `papi/v1/cm/order` |
+| [cancelAllCMOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L323) | :closed_lock_with_key:  | DELETE | `papi/v1/cm/allOpenOrders` |
+| [cancelCMConditionalOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L333) | :closed_lock_with_key:  | DELETE | `papi/v1/cm/conditional/order` |
+| [cancelCMAlgoOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L342) | :closed_lock_with_key:  | DELETE | `papi/v1/cm/algo/order` |
+| [cancelAllCMConditionalOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L351) | :closed_lock_with_key:  | DELETE | `papi/v1/cm/conditional/allOpenOrders` |
+| [cancelAllCMAlgoOpenOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L361) | :closed_lock_with_key:  | DELETE | `papi/v1/cm/algo/allOpenOrders` |
+| [cancelMarginOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L367) | :closed_lock_with_key:  | DELETE | `papi/v1/margin/order` |
+| [cancelMarginOCO()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L373) | :closed_lock_with_key:  | DELETE | `papi/v1/margin/orderList` |
+| [cancelAllMarginOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L379) | :closed_lock_with_key:  | DELETE | `papi/v1/margin/allOpenOrders` |
+| [modifyUMOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L385) | :closed_lock_with_key:  | PUT | `papi/v1/um/order` |
+| [modifyCMOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L391) | :closed_lock_with_key:  | PUT | `papi/v1/cm/order` |
+| [getUMOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L397) | :closed_lock_with_key:  | GET | `papi/v1/um/order` |
+| [getAllUMOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L401) | :closed_lock_with_key:  | GET | `papi/v1/um/allOrders` |
+| [getUMOpenOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L407) | :closed_lock_with_key:  | GET | `papi/v1/um/openOrder` |
+| [getAllUMOpenOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L413) | :closed_lock_with_key:  | GET | `papi/v1/um/openOrders` |
+| [getAllUMConditionalOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L420) | :closed_lock_with_key:  | GET | `papi/v1/um/conditional/allOrders` |
+| [getAllUMAlgoOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L426) | :closed_lock_with_key:  | GET | `papi/v1/um/algo/allAlgoOrders` |
+| [getUMOpenConditionalOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L435) | :closed_lock_with_key:  | GET | `papi/v1/um/conditional/openOrders` |
+| [getUMAlgoOpenOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L441) | :closed_lock_with_key:  | GET | `papi/v1/um/algo/openAlgoOrders` |
+| [getUMOpenConditionalOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L450) | :closed_lock_with_key:  | GET | `papi/v1/um/conditional/openOrder` |
+| [getUMAlgoOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L456) | :closed_lock_with_key:  | GET | `papi/v1/um/algo/algoOrder` |
+| [getUMConditionalOrderHistory()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L465) | :closed_lock_with_key:  | GET | `papi/v1/um/conditional/orderHistory` |
+| [getCMOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L471) | :closed_lock_with_key:  | GET | `papi/v1/cm/order` |
+| [getAllCMOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L475) | :closed_lock_with_key:  | GET | `papi/v1/cm/allOrders` |
+| [getCMOpenOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L481) | :closed_lock_with_key:  | GET | `papi/v1/cm/openOrder` |
+| [getAllCMOpenOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L487) | :closed_lock_with_key:  | GET | `papi/v1/cm/openOrders` |
+| [getCMOpenConditionalOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L497) | :closed_lock_with_key:  | GET | `papi/v1/cm/conditional/openOrders` |
+| [getCMAlgoOpenOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L506) | :closed_lock_with_key:  | GET | `papi/v1/cm/algo/openAlgoOrders` |
+| [getCMOpenConditionalOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L515) | :closed_lock_with_key:  | GET | `papi/v1/cm/conditional/openOrder` |
+| [getCMAlgoOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L526) | :closed_lock_with_key:  | GET | `papi/v1/cm/algo/algoOrder` |
+| [getAllCMConditionalOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L535) | :closed_lock_with_key:  | GET | `papi/v1/cm/conditional/allOrders` |
+| [getAllCMAlgoOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L544) | :closed_lock_with_key:  | GET | `papi/v1/cm/algo/allAlgoOrders` |
+| [getCMConditionalOrderHistory()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L553) | :closed_lock_with_key:  | GET | `papi/v1/cm/conditional/orderHistory` |
+| [getUMForceOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L559) | :closed_lock_with_key:  | GET | `papi/v1/um/forceOrders` |
+| [getCMForceOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L565) | :closed_lock_with_key:  | GET | `papi/v1/cm/forceOrders` |
+| [getUMOrderModificationHistory()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L571) | :closed_lock_with_key:  | GET | `papi/v1/um/orderAmendment` |
+| [getCMOrderModificationHistory()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L577) | :closed_lock_with_key:  | GET | `papi/v1/cm/orderAmendment` |
+| [getMarginForceOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L583) | :closed_lock_with_key:  | GET | `papi/v1/margin/forceOrders` |
+| [getUMTrades()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L590) | :closed_lock_with_key:  | GET | `papi/v1/um/userTrades` |
+| [getCMTrades()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L594) | :closed_lock_with_key:  | GET | `papi/v1/cm/userTrades` |
+| [getUMADLQuantile()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L598) | :closed_lock_with_key:  | GET | `papi/v1/um/adlQuantile` |
+| [getCMADLQuantile()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L607) | :closed_lock_with_key:  | GET | `papi/v1/cm/adlQuantile` |
+| [toggleUMFeeBurn()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L616) | :closed_lock_with_key:  | POST | `papi/v1/um/feeBurn` |
+| [getUMFeeBurnStatus()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L622) | :closed_lock_with_key:  | GET | `papi/v1/um/feeBurn` |
+| [getMarginOrder()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L626) | :closed_lock_with_key:  | GET | `papi/v1/margin/order` |
+| [getMarginOpenOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L632) | :closed_lock_with_key:  | GET | `papi/v1/margin/openOrders` |
+| [getAllMarginOrders()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L638) | :closed_lock_with_key:  | GET | `papi/v1/margin/allOrders` |
+| [getMarginOCO()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L644) | :closed_lock_with_key:  | GET | `papi/v1/margin/orderList` |
+| [getAllMarginOCO()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L650) | :closed_lock_with_key:  | GET | `papi/v1/margin/allOrderList` |
+| [getMarginOpenOCO()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L656) | :closed_lock_with_key:  | GET | `papi/v1/margin/openOrderList` |
+| [getMarginTrades()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L660) | :closed_lock_with_key:  | GET | `papi/v1/margin/myTrades` |
+| [repayMarginDebt()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L666) | :closed_lock_with_key:  | POST | `papi/v1/margin/repay-debt` |
+| [getBalance()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L678) | :closed_lock_with_key:  | GET | `papi/v1/balance` |
+| [getAccountInfo()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L682) | :closed_lock_with_key:  | GET | `papi/v1/account` |
+| [getMarginMaxBorrow()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L686) | :closed_lock_with_key:  | GET | `papi/v1/margin/maxBorrowable` |
+| [getMarginMaxWithdraw()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L693) | :closed_lock_with_key:  | GET | `papi/v1/margin/maxWithdraw` |
+| [getUMPosition()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L699) | :closed_lock_with_key:  | GET | `papi/v1/um/positionRisk` |
+| [getCMPosition()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L703) | :closed_lock_with_key:  | GET | `papi/v1/cm/positionRisk` |
+| [updateUMLeverage()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L716) | :closed_lock_with_key:  | POST | `papi/v1/um/leverage` |
+| [updateCMLeverage()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L724) | :closed_lock_with_key:  | POST | `papi/v1/cm/leverage` |
+| [updateUMPositionMode()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L732) | :closed_lock_with_key:  | POST | `papi/v1/um/positionSide/dual` |
+| [updateCMPositionMode()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L741) | :closed_lock_with_key:  | POST | `papi/v1/cm/positionSide/dual` |
+| [getUMPositionMode()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L750) | :closed_lock_with_key:  | GET | `papi/v1/um/positionSide/dual` |
+| [getCMPositionMode()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L756) | :closed_lock_with_key:  | GET | `papi/v1/cm/positionSide/dual` |
+| [getUMLeverageBrackets()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L762) | :closed_lock_with_key:  | GET | `papi/v1/um/leverageBracket` |
+| [getCMLeverageBrackets()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L772) | :closed_lock_with_key:  | GET | `papi/v1/cm/leverageBracket` |
+| [getUMTradingStatus()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L781) | :closed_lock_with_key:  | GET | `papi/v1/um/apiTradingStatus` |
+| [getUMCommissionRate()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L787) | :closed_lock_with_key:  | GET | `papi/v1/um/commissionRate` |
+| [getCMCommissionRate()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L795) | :closed_lock_with_key:  | GET | `papi/v1/cm/commissionRate` |
+| [getMarginLoanRecords()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L803) | :closed_lock_with_key:  | GET | `papi/v1/margin/marginLoan` |
+| [getMarginRepayRecords()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L810) | :closed_lock_with_key:  | GET | `papi/v1/margin/repayLoan` |
+| [getAutoRepayFuturesStatus()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L817) | :closed_lock_with_key:  | GET | `papi/v1/repay-futures-switch` |
+| [updateAutoRepayFuturesStatus()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L823) | :closed_lock_with_key:  | POST | `papi/v1/repay-futures-switch` |
+| [getMarginInterestHistory()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L831) | :closed_lock_with_key:  | GET | `papi/v1/margin/marginInterestHistory` |
+| [repayFuturesNegativeBalance()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L838) | :closed_lock_with_key:  | POST | `papi/v1/repay-futures-negative-balance` |
+| [getPortfolioNegativeBalanceInterestHistory()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L844) | :closed_lock_with_key:  | GET | `papi/v1/portfolio/interest-history` |
+| [autoCollectFunds()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L850) | :closed_lock_with_key:  | POST | `papi/v1/auto-collection` |
+| [transferAssetFuturesMargin()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L863) | :closed_lock_with_key:  | POST | `papi/v1/asset-collection` |
+| [transferBNB()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L873) | :closed_lock_with_key:  | POST | `papi/v1/bnb-transfer` |
+| [getUMIncomeHistory()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L886) | :closed_lock_with_key:  | GET | `papi/v1/um/income` |
+| [getCMIncomeHistory()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L896) | :closed_lock_with_key:  | GET | `papi/v1/cm/income` |
+| [getUMAccount()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L902) | :closed_lock_with_key:  | GET | `papi/v1/um/account` |
+| [getCMAccount()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L909) | :closed_lock_with_key:  | GET | `papi/v1/cm/account` |
+| [getUMAccountConfig()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L916) | :closed_lock_with_key:  | GET | `papi/v1/um/accountConfig` |
+| [getUMSymbolConfig()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L920) | :closed_lock_with_key:  | GET | `papi/v1/um/symbolConfig` |
+| [getUMAccountV2()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L926) | :closed_lock_with_key:  | GET | `papi/v2/um/account` |
+| [getCMTradeHistoryDownloadId()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L938) | :closed_lock_with_key:  | GET | `papi/v1/cm/trade/asyn` |
+| [getCMTradeDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L949) | :closed_lock_with_key:  | GET | `papi/v1/cm/trade/asyn/id` |
+| [getCMOrderHistoryDownloadId()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L960) | :closed_lock_with_key:  | GET | `papi/v1/cm/order/asyn` |
+| [getCMOrderDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L971) | :closed_lock_with_key:  | GET | `papi/v1/cm/order/asyn/id` |
+| [getCMTransactionHistoryDownloadId()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L982) | :closed_lock_with_key:  | GET | `papi/v1/cm/income/asyn` |
+| [getCMTransactionDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L993) | :closed_lock_with_key:  | GET | `papi/v1/cm/income/asyn/id` |
+| [getUMTradeHistoryDownloadId()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L999) | :closed_lock_with_key:  | GET | `papi/v1/um/trade/asyn` |
+| [getUMTradeDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L1009) | :closed_lock_with_key:  | GET | `papi/v1/um/trade/asyn/id` |
+| [getUMOrderHistoryDownloadId()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L1015) | :closed_lock_with_key:  | GET | `papi/v1/um/order/asyn` |
+| [getUMOrderDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L1025) | :closed_lock_with_key:  | GET | `papi/v1/um/order/asyn/id` |
+| [getUMTransactionHistoryDownloadId()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L1031) | :closed_lock_with_key:  | GET | `papi/v1/um/income/asyn` |
+| [getUMTransactionDownloadLink()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L1041) | :closed_lock_with_key:  | GET | `papi/v1/um/income/asyn/id` |
+| [getPMUserDataListenKey()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L1080) |  | POST | `papi/v1/listenKey` |
+| [keepAlivePMUserDataListenKey()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L1084) |  | PUT | `papi/v1/listenKey` |
+| [closePMUserDataListenKey()](https://github.com/sieblyio/binance/blob/master/src/portfolio-client.ts#L1088) |  | DELETE | `papi/v1/listenKey` |
 
 # websocket-api-client.ts
 
