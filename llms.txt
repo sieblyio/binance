@@ -999,226 +999,6 @@ import {
 // 5 seconds later, unsubscribe from almost all topics except avg price
 
 ================
-File: examples/WebSockets/Private(userdata)/ws-userdata-connection-safety.ts
-================
-import {
-  DefaultLogger,
-  isWsFormattedFuturesUserDataEvent,
-  isWsFormattedSpotUserDataEvent,
-  isWsFormattedSpotUserDataExecutionReport,
-  isWsFormattedUserDataEvent,
-  WebsocketClient,
-  WsUserDataEvents,
-} from '../../../src/index';
-⋮----
-// or
-// import { DefaultLogger, WebsocketClient } from 'binance';
-⋮----
-/**
- * This extended example for using the user data stream demonstrates one way to handle failures in the first connection attempt of the user data stream.
- * In most cases this is overkill!
- */
-⋮----
-// optionally block some silly logs from showing in the logger
-⋮----
-// Optional, hook and customise logging behavior
-⋮----
-// wsClient.on('message', (data) => {
-//   console.log('raw message received ', JSON.stringify(data, null, 2));
-// });
-⋮----
-function onUserDataEvent(data: WsUserDataEvents)
-⋮----
-// the market denotes which API category it came from
-// if (data.wsMarket.includes('spot')) {
-⋮----
-// or use a type guard, if one exists (PRs welcome)
-⋮----
-// The wsKey can be parsed to determine the type of message (what websocket it came from)
-// if (!Array.isArray(data) && data.wsKey.includes('userData')) {
-//   return onUserDataEvent(data);
-// }
-⋮----
-// or use a type guard if available
-⋮----
-// response to command sent via WS stream (e.g LIST_SUBSCRIPTIONS)
-⋮----
-// Note: manually re-subscribing like this may only be needed if the FIRST user data connection attempt failed
-// Capture exceptions using the error event, and handle this.
-⋮----
-// wsClient.subscribeMarginUserDataStream();
-// wsClient.subscribeIsolatedMarginUserDataStream('BTCUSDT');
-
-================
-File: examples/WebSockets/Private(userdata)/ws-userdata-listenKey-testnet.ts
-================
-import {
-  DefaultLogger,
-  isWsFormattedFuturesUserDataEvent,
-  isWsFormattedSpotUserDataEvent,
-  isWsFormattedSpotUserDataExecutionReport,
-  isWsFormattedUserDataEvent,
-  WebsocketClient,
-  WsUserDataEvents,
-} from '../../../src/index';
-⋮----
-// or
-// import { DefaultLogger, WebsocketClient } from 'binance';
-⋮----
-// console.log('using api credentials: ', { key, secret });
-⋮----
-// Optional, hook and customise logging behavior
-⋮----
-// If you prefer, you can receive raw unprocessed data without the "beautifier":
-// wsClient.on('message', (data) => {
-//   console.log('raw message received ', JSON.stringify(data, null, 2));
-// });
-⋮----
-function onUserDataEvent(data: WsUserDataEvents)
-⋮----
-// the market denotes which API category it came from
-// if (data.wsMarket.includes('spot')) {
-⋮----
-// or use a type guard, if one exists (PRs welcome)
-⋮----
-// Beautified/formatted events from binance:
-⋮----
-// The wsKey can be parsed to determine the type of message (what websocket it came from)
-// if (!Array.isArray(data) && data.wsKey.includes('userData')) {
-//   return onUserDataEvent(data);
-// }
-⋮----
-// or use a type guard if available
-⋮----
-// response to command sent via WS stream (e.g LIST_SUBSCRIPTIONS)
-⋮----
-// This is a good place to check your own state is still in sync with the account state on the exchange, in case any events were missed while the library was reconnecting:
-// - fetch balances
-// - fetch positions
-// - fetch orders
-⋮----
-// wsClient.subscribeMarginUserDataStream();
-// wsClient.subscribeIsolatedMarginUserDataStream('BTCUSDT');
-// wsClient.subscribeUsdFuturesUserDataStream();
-⋮----
-// setTimeout(() => {
-//   console.log('killing all connections');
-//   wsClient.closeAll();
-// }, 1000 * 15);
-
-================
-File: examples/WebSockets/Private(userdata)/ws-userdata-listenkey.ts
-================
-// or
-// import {
-//   DefaultLogger,
-//   isWsFormattedFuturesUserDataEvent,
-//   isWsFormattedSpotUserDataEvent,
-//   isWsFormattedSpotUserDataExecutionReport,
-//   isWsFormattedUserDataEvent,
-//   WebsocketClient,
-//   WsUserDataEvents,
-// } from 'binance';
-⋮----
-import {
-  DefaultLogger,
-  isWsFormattedFuturesUserDataEvent,
-  isWsFormattedSpotUserDataEvent,
-  isWsFormattedSpotUserDataExecutionReport,
-  isWsFormattedUserDataEvent,
-  WebsocketClient,
-  WsConnectionStateEnum,
-  WsUserDataEvents,
-} from '../../../src/index';
-⋮----
-// Optional, hook and customise logging behavior
-⋮----
-// testnet: true,
-⋮----
-// wsClient.on('message', (data) => {
-//   console.log('raw message received ', JSON.stringify(data, null, 2));
-// });
-⋮----
-function onUserDataEvent(data: WsUserDataEvents)
-⋮----
-// the market denotes which API category it came from
-// if (data.wsMarket.includes('spot')) {
-⋮----
-// or use a type guard, if one exists (PRs welcome)
-⋮----
-// The wsKey can be parsed to determine the type of message (what websocket it came from)
-// if (!Array.isArray(data) && data.wsKey.includes('userData')) {
-//   return onUserDataEvent(data);
-// }
-⋮----
-// or use a type guard if available
-⋮----
-// response to command sent via WS stream (e.g LIST_SUBSCRIPTIONS)
-⋮----
-// This is a good place to check your own state is still in sync with the account state on the exchange, in case any events were missed while the library was reconnecting:
-// - fetch balances
-// - fetch positions
-// - fetch orders
-⋮----
-/**
-   * This example demonstrates subscribing to the user data stream via the
-   * listen key workflow.
-   *
-   * Note: the listen key workflow is deprecated for "spot" markets. Use the
-   * WebSocket API `userDataStream.subscribe` workflow instead (only available
-   * in spot right now). See `subscribeUserDataStream()` in the WebsocketAPIClient.
-   *
-   * Each method below opens a dedicated WS connection attached to an automatically
-   * fetched listen key (a session for your user data stream).
-   *
-   * Once subscribed, you don't need to do anything else. Listen-key keep-alive, refresh, reconnects, etc are all automatically handled by the SDK.
-   */
-⋮----
-/**
-   * Note: for spot markets, the listen key workflow is deprecated. Use the
-   * WebSocket API `userDataStream.subscribe` workflow instead (only available
-   * in spot right now). See `subscribeUserDataStream()` in the WebsocketAPIClient.
-   */
-// Deprecated, see above: wsClient.subscribeSpotUserDataStream();
-// Deprecated, see above: wsClient.subscribeSpotUserDataStream('main2');
-// Deprecated, see above: wsClient.subscribeCrossMarginUserDataStream();
-// Deprecated, see above: wsClient.subscribeIsolatedMarginUserDataStream('BTCUSDC');
-⋮----
-/**
-   * Futures
-   */
-⋮----
-// Example 5: usdm futures
-⋮----
-// Example 6: coinm futures
-⋮----
-// Example 7: portfolio margin
-⋮----
-// Example 8: portfolio margin pro
-⋮----
-// after 15 seconds, kill user data connections one by one (or all at once)
-⋮----
-// console.log('killing all connections at once');
-// wsClient.closeAll();
-⋮----
-// or:
-⋮----
-// console.log('killing all connections');
-// wsClient.closeAll();
-// Example 5: usdm futures
-⋮----
-// Example 6: coinm futures
-⋮----
-// // Example 7: portfolio margin
-// wsClient.unsubscribePortfolioMarginUserDataStream();
-// // Example 8: portfolio margin pro
-// wsClient.unsubscribePortfolioMarginUserDataStream(
-//   'portfolioMarginProUserData',
-// );
-⋮----
-// after 20 seconds, list the remaining open connections
-
-================
 File: examples/WebSockets/Private(userdata)/ws-userdata-README.MD
 ================
 # User Data Streams - Binance
@@ -1258,117 +1038,6 @@ For a working example, refer to the [ws-userdata-listenkey](./ws-userdata-listen
 The newer mechanism for the user data stream is via an active WebSocket API connection. This is a simpler mechanism in that it does not require a listen key. You can easily use this new mechanism via the WebsocketClient (or WebsocketAPIClient) within this SDK.
 
 For a working example, refer to the [ws-userdata-wsapi](./ws-userdata-wsapi.ts) example.
-
-================
-File: examples/WebSockets/Private(userdata)/ws-userdata-wsapi-margin.ts
-================
-/* eslint-disable @typescript-eslint/no-unused-vars */
-// or
-// import { WebsocketAPIClient, WebsocketClient, WS_KEY_MAP } from 'binance';
-// or
-// const { WebsocketAPIClient, WebsocketClient, WS_KEY_MAP } = require('binance');
-⋮----
-import {
-  DefaultLogger,
-  isWsFormattedFuturesUserDataEvent,
-  isWsFormattedSpotBalanceUpdate,
-  isWsFormattedSpotOutboundAccountPosition,
-  isWsFormattedSpotUserDataEvent,
-  isWsFormattedUserDataEvent,
-  WebsocketAPIClient,
-  WebsocketClient,
-  WS_KEY_MAP,
-} from '../../../src';
-⋮----
-/**
- * Note: the WebSocket API is fastest with Ed25519 keys. HMAC & RSA will
- * require each command to be individually signed.
- *
- * Check the rest-private-ed25519.md in this folder for more guidance
- * on preparing this Ed25519 API key.
- */
-⋮----
-// returned by binance, generated using the publicKey (above)
-// const key = 'BVv39ATnIme5TTZRcC3I04C3FqLVM7vCw3Hf7mMT7uu61nEZK8xV1V5dmhf9kifm';
-// Your Ed25519 private key is passed as the "secret"
-// const secret = privateKey;
-⋮----
-function attachEventHandlers<TWSClient extends WebsocketClient>(
-  wsClient: TWSClient,
-): void
-⋮----
-/**
-   * General event handlers for monitoring the WebsocketClient
-   */
-⋮----
-// Raw events received from binance, as is:
-⋮----
-// console.log('raw message received ', JSON.stringify(data));
-⋮----
-// Formatted events from the built-in beautifier, with fully readable property names and parsed floats:
-⋮----
-// We've included type guards for many events, especially on the user data stream, to help easily
-// identify events using simple `if` checks.
-//
-// Use `if` checks to narrow down specific events from the user data stream
-⋮----
-//// More general handlers, if you prefer:
-⋮----
-// Any user data event in spot:
-⋮----
-// Any user data event in futures:
-⋮----
-// Any user data event on any market (spot + futures)
-⋮----
-// Formatted user data events also have a dedicated event handler, but that's optional and no different to the above
-// wsClient.on('formattedUserDataMessage', (data) => {
-//   if (isWsFormattedSpotOutboundAccountPosition(data)) {
-//     return;
-//     // console.log(
-//     //   'formattedUserDataMessage->isWsFormattedSpotOutboundAccountPosition: ',
-//     //   data,
-//     // );
-//   }
-//   if (isWsFormattedSpotBalanceUpdate(data)) {
-//     return console.log(
-//       'formattedUserDataMessage->isWsFormattedSpotBalanceUpdate: ',
-//       data,
-//     );
-//   }
-//   console.log('formattedUserDataMessage: ', data);
-// });
-⋮----
-// console.log('ws response: ', JSON.stringify(data));
-⋮----
-async function main()
-⋮----
-// Optional, hook and customise logging behavior
-⋮----
-// Enforce testnet ws connections, regardless of supplied wsKey:
-// testnet: true,
-⋮----
-// Note: unless you set this to false, the SDK will automatically call
-// the `subscribeUserDataStream()` method again if reconnected (if you called it before):
-// resubscribeUserDataStreamAfterReconnect: true,
-⋮----
-// If you want your own event handlers instead of the default ones with logs, disable this setting and see the `attachEventHandlers` example below:
-⋮----
-logger, // Optional: inject a custom logger, especially to see trace events
-⋮----
-// Attach your own event handlers to process incoming events
-// You may want to disable the default ones to avoid unnecessary logs (via attachEventListeners:false, above)
-⋮----
-// Optional, if you see RECV Window errors, you can use this to manage time issues.
-// ! However, make sure you sync your system clock first!
-// https://github.com/tiagosiebler/awesome-crypto-examples/wiki/Timestamp-for-this-request-is-outside-of-the-recvWindow
-// wsClient.setTimeOffsetMs(-5000);
-⋮----
-// Note: unless you set resubscribeUserDataStreamAfterReconnect to false, the SDK will
-// automatically call this method again if reconnected,
-⋮----
-// The `marginUserData` wsKey will connect to the cross margin Websocket API on Binance.
-⋮----
-// Start executing the example workflow
 
 ================
 File: examples/WebSockets/Private(userdata)/ws-userdata-wsapi.ts
@@ -2874,6 +2543,344 @@ async function start()
 // Hedge Mode example: find each open hedge position and replace its SL.
 
 ================
+File: examples/WebSockets/Private(userdata)/ws-userdata-connection-safety.ts
+================
+import {
+  DefaultLogger,
+  isWsFormattedFuturesUserDataEvent,
+  isWsFormattedSpotUserDataEvent,
+  isWsFormattedSpotUserDataExecutionReport,
+  isWsFormattedUserDataEvent,
+  WebsocketAPIClient,
+  WS_KEY_MAP,
+  WsUserDataEvents,
+} from '../../../src/index';
+⋮----
+// or
+// import { DefaultLogger, WebsocketClient } from 'binance';
+⋮----
+/**
+ * This extended example for using the user data stream demonstrates one way to handle failures in the first connection attempt of the user data stream.
+ * In most cases this is overkill!
+ */
+⋮----
+// optionally block some silly logs from showing in the logger
+⋮----
+// Optional, hook and customise logging behavior
+⋮----
+// wsClient.on('message', (data) => {
+//   console.log('raw message received ', JSON.stringify(data, null, 2));
+// });
+⋮----
+function onUserDataEvent(data: WsUserDataEvents)
+⋮----
+// the market denotes which API category it came from
+// if (data.wsMarket.includes('spot')) {
+⋮----
+// or use a type guard, if one exists (PRs welcome)
+⋮----
+// The wsKey can be parsed to determine the type of message (what websocket it came from)
+// if (!Array.isArray(data) && (data.wsKey.includes('userData') || data.wsKey === WS_KEY_MAP.mainWSAPI)) {
+//   return onUserDataEvent(data);
+// }
+⋮----
+// or use a type guard if available
+⋮----
+// response to command sent via WS stream (e.g LIST_SUBSCRIPTIONS)
+⋮----
+// Note: manually re-subscribing like this may only be needed if the FIRST user data connection attempt failed
+// Capture exceptions using the error event, and handle this.
+⋮----
+// await wsClient.subscribeMarginUserDataStreamWithToken();
+// await wsClient.subscribeMarginUserDataStreamWithToken({ isIsolated: true, symbol: 'BTCUSDT' });
+
+================
+File: examples/WebSockets/Private(userdata)/ws-userdata-listenKey-testnet.ts
+================
+import {
+  DefaultLogger,
+  isWsFormattedFuturesUserDataEvent,
+  isWsFormattedSpotUserDataEvent,
+  isWsFormattedSpotUserDataExecutionReport,
+  isWsFormattedUserDataEvent,
+  WebsocketAPIClient,
+  WS_KEY_MAP,
+  WsUserDataEvents,
+} from '../../../src/index';
+⋮----
+// or
+// import { DefaultLogger, WebsocketClient } from 'binance';
+⋮----
+// console.log('using api credentials: ', { key, secret });
+⋮----
+// Optional, hook and customise logging behavior
+⋮----
+// If you prefer, you can receive raw unprocessed data without the "beautifier":
+// wsClient.on('message', (data) => {
+//   console.log('raw message received ', JSON.stringify(data, null, 2));
+// });
+⋮----
+function onUserDataEvent(data: WsUserDataEvents)
+⋮----
+// the market denotes which API category it came from
+// if (data.wsMarket.includes('spot')) {
+⋮----
+// or use a type guard, if one exists (PRs welcome)
+⋮----
+// Beautified/formatted events from binance:
+⋮----
+// The wsKey can be parsed to determine the type of message (what websocket it came from)
+// if (!Array.isArray(data) && (data.wsKey.includes('userData') || data.wsKey === WS_KEY_MAP.mainWSAPI)) {
+//   return onUserDataEvent(data);
+// }
+⋮----
+// or use a type guard if available
+⋮----
+// response to command sent via WS stream (e.g LIST_SUBSCRIPTIONS)
+⋮----
+// This is a good place to check your own state is still in sync with the account state on the exchange, in case any events were missed while the library was reconnecting:
+// - fetch balances
+// - fetch positions
+// - fetch orders
+⋮----
+// Margin listen-token streams are production-only; there is no documented testnet.
+// wsClient.subscribeUsdFuturesUserDataStream();
+⋮----
+// setTimeout(() => {
+//   console.log('killing all connections');
+//   wsClient.closeAll();
+// }, 1000 * 15);
+
+================
+File: examples/WebSockets/Private(userdata)/ws-userdata-listenkey.ts
+================
+// or
+// import {
+//   DefaultLogger,
+//   isWsFormattedFuturesUserDataEvent,
+//   isWsFormattedSpotUserDataEvent,
+//   isWsFormattedSpotUserDataExecutionReport,
+//   isWsFormattedUserDataEvent,
+//   WebsocketClient,
+//   WsUserDataEvents,
+// } from 'binance';
+⋮----
+import {
+  DefaultLogger,
+  isWsFormattedFuturesUserDataEvent,
+  isWsFormattedSpotUserDataEvent,
+  isWsFormattedSpotUserDataExecutionReport,
+  isWsFormattedUserDataEvent,
+  WebsocketClient,
+  WsConnectionStateEnum,
+  WsUserDataEvents,
+} from '../../../src/index';
+⋮----
+// Optional, hook and customise logging behavior
+⋮----
+// testnet: true,
+⋮----
+// wsClient.on('message', (data) => {
+//   console.log('raw message received ', JSON.stringify(data, null, 2));
+// });
+⋮----
+function onUserDataEvent(data: WsUserDataEvents)
+⋮----
+// the market denotes which API category it came from
+// if (data.wsMarket.includes('spot')) {
+⋮----
+// or use a type guard, if one exists (PRs welcome)
+⋮----
+// The wsKey can be parsed to determine the type of message (what websocket it came from)
+// if (!Array.isArray(data) && data.wsKey.includes('userData')) {
+//   return onUserDataEvent(data);
+// }
+⋮----
+// or use a type guard if available
+⋮----
+// response to command sent via WS stream (e.g LIST_SUBSCRIPTIONS)
+⋮----
+// This is a good place to check your own state is still in sync with the account state on the exchange, in case any events were missed while the library was reconnecting:
+// - fetch balances
+// - fetch positions
+// - fetch orders
+⋮----
+/**
+   * This example demonstrates subscribing to the user data stream via the
+   * listen key workflow.
+   *
+   * Note: the listen key workflow is deprecated for "spot" markets. Use the
+   * WebSocket API `userDataStream.subscribe` workflow instead. See `subscribeUserDataStream()` in the WebsocketAPIClient.
+   *
+   * Each method below opens a dedicated WS connection attached to an automatically
+   * fetched listen key (a session for your user data stream).
+   *
+   * Once subscribed, you don't need to do anything else. Listen-key keep-alive, refresh, reconnects, etc are all automatically handled by the SDK.
+   */
+⋮----
+/**
+   * Note: for spot markets, the listen key workflow is deprecated. Use the
+   * WebSocket API `userDataStream.subscribe` workflow instead. See `subscribeUserDataStream()` in the WebsocketAPIClient.
+   */
+// Spot: see ws-userdata-wsapi.ts for WebsocketAPIClient.subscribeUserDataStream().
+// Margin (eligible accounts):
+// await wsClient.subscribeMarginUserDataStreamWithToken();
+// await wsClient.subscribeMarginUserDataStreamWithToken({ isIsolated: true, symbol: 'BTCUSDC' });
+⋮----
+/**
+   * Futures
+   */
+⋮----
+// Example 5: usdm futures
+⋮----
+// Example 6: coinm futures
+⋮----
+// Example 7: portfolio margin
+⋮----
+// Example 8: portfolio margin pro
+⋮----
+// after 15 seconds, kill user data connections one by one (or all at once)
+⋮----
+// console.log('killing all connections at once');
+// wsClient.closeAll();
+⋮----
+// or:
+⋮----
+// console.log('killing all connections');
+// wsClient.closeAll();
+// Example 5: usdm futures
+⋮----
+// Example 6: coinm futures
+⋮----
+// // Example 7: portfolio margin
+// wsClient.unsubscribePortfolioMarginUserDataStream();
+// // Example 8: portfolio margin pro
+// wsClient.unsubscribePortfolioMarginUserDataStream(
+//   'portfolioMarginProUserData',
+// );
+⋮----
+// after 20 seconds, list the remaining open connections
+
+================
+File: examples/WebSockets/Private(userdata)/ws-userdata-wsapi-margin.ts
+================
+/* eslint-disable @typescript-eslint/no-unused-vars */
+// or
+// import { WebsocketAPIClient, WebsocketClient, WS_KEY_MAP } from 'binance';
+// or
+// const { WebsocketAPIClient, WebsocketClient, WS_KEY_MAP } = require('binance');
+⋮----
+import {
+  DefaultLogger,
+  isWsFormattedFuturesUserDataEvent,
+  isWsFormattedSpotBalanceUpdate,
+  isWsFormattedSpotOutboundAccountPosition,
+  isWsFormattedSpotUserDataEvent,
+  isWsFormattedUserDataEvent,
+  WebsocketAPIClient,
+  WebsocketClient,
+  WS_KEY_MAP,
+} from '../../../src';
+⋮----
+/**
+ * Note: the WebSocket API is fastest with Ed25519 keys. HMAC & RSA will
+ * require each command to be individually signed.
+ *
+ * Check the rest-private-ed25519.md in this folder for more guidance
+ * on preparing this Ed25519 API key.
+ */
+⋮----
+// returned by binance, generated using the publicKey (above)
+// const key = 'BVv39ATnIme5TTZRcC3I04C3FqLVM7vCw3Hf7mMT7uu61nEZK8xV1V5dmhf9kifm';
+// Your Ed25519 private key is passed as the "secret"
+// const secret = privateKey;
+⋮----
+function attachEventHandlers<TWSClient extends WebsocketClient>(
+  wsClient: TWSClient,
+): void
+⋮----
+/**
+   * General event handlers for monitoring the WebsocketClient
+   */
+⋮----
+// Raw events received from binance, as is:
+⋮----
+// console.log('raw message received ', JSON.stringify(data));
+⋮----
+// Formatted events from the built-in beautifier, with fully readable property names and parsed floats:
+⋮----
+// We've included type guards for many events, especially on the user data stream, to help easily
+// identify events using simple `if` checks.
+//
+// Use `if` checks to narrow down specific events from the user data stream
+⋮----
+//// More general handlers, if you prefer:
+⋮----
+// Any user data event in spot:
+⋮----
+// Any user data event in futures:
+⋮----
+// Any user data event on any market (spot + futures)
+⋮----
+// Formatted user data events also have a dedicated event handler, but that's optional and no different to the above
+// wsClient.on('formattedUserDataMessage', (data) => {
+//   if (isWsFormattedSpotOutboundAccountPosition(data)) {
+//     return;
+//     // console.log(
+//     //   'formattedUserDataMessage->isWsFormattedSpotOutboundAccountPosition: ',
+//     //   data,
+//     // );
+//   }
+//   if (isWsFormattedSpotBalanceUpdate(data)) {
+//     return console.log(
+//       'formattedUserDataMessage->isWsFormattedSpotBalanceUpdate: ',
+//       data,
+//     );
+//   }
+//   console.log('formattedUserDataMessage: ', data);
+// });
+⋮----
+// console.log('ws response: ', JSON.stringify(data));
+⋮----
+async function main()
+⋮----
+// Optional, hook and customise logging behavior
+⋮----
+// Enforce testnet ws connections, regardless of supplied wsKey:
+// testnet: true,
+⋮----
+// Note: unless you set this to false, the SDK will automatically call
+// the `subscribeUserDataStream()` method again if reconnected (if you called it before):
+// resubscribeUserDataStreamAfterReconnect: true,
+⋮----
+// If you want your own event handlers instead of the default ones with logs, disable this setting and see the `attachEventHandlers` example below:
+⋮----
+logger, // Optional: inject a custom logger, especially to see trace events
+⋮----
+// Attach your own event handlers to process incoming events
+// You may want to disable the default ones to avoid unnecessary logs (via attachEventListeners:false, above)
+⋮----
+// Optional, if you see RECV Window errors, you can use this to manage time issues.
+// ! However, make sure you sync your system clock first!
+// https://github.com/tiagosiebler/awesome-crypto-examples/wiki/Timestamp-for-this-request-is-outside-of-the-recvWindow
+// wsClient.setTimeOffsetMs(-5000);
+⋮----
+// Note: unless you set resubscribeUserDataStreamAfterReconnect to false, the SDK will
+// automatically call this method again if reconnected,
+⋮----
+// The `marginUserData` wsKey will connect to the cross margin Websocket API on Binance.
+⋮----
+// Cross margin by default. For isolated margin use:
+// { isIsolated: true, symbol: 'BTCUSDT' },
+⋮----
+// To stop all subscriptions and token renewal:
+// await wsClient.unsubscribeUserDataStream(WS_KEY_MAP.marginUserData);
+// To stop an isolated scope only:
+// await wsClient.getWSClient().unsubscribeMarginUserDataStreamWithToken({ isIsolated: true, symbol: 'BTCUSDT' });
+⋮----
+// Start executing the example workflow
+
+================
 File: examples/WebSockets/WS-API/ws-api-client.ts
 ================
 /* eslint-disable @typescript-eslint/no-unused-vars */
@@ -4009,10 +4016,16 @@ export interface FuturesTransactionHistoryDownloadLink {
 }
 
 ================
+File: .nvmrc
+================
+v24.22.3
+
+================
 File: src/websocket-api-client.ts
 ================
 import {
   ExchangeInfo,
+  MarginListenTokenParams,
   SpotAmendKeepPriorityResult,
   SpotExecutionRulesResponse,
   SpotReferencePriceCalculationResponse,
@@ -4021,6 +4034,7 @@ import {
 import {
   WSAPIResponse,
   WSAPIUserDataListenKeyRequest,
+  WSAPIUserDataUnsubscribeRequest,
 } from './types/websockets/ws-api';
 import {
   WSAPIAccountCommissionWSAPIRequest,
@@ -4958,23 +4972,23 @@ clearUserDataStreamTimers(wsKey: WSAPIWsKey)
 // Harmless given one connection, but still unnecessary
 ⋮----
 /**
-   * Request user data stream subscription on the currently authenticated connection.
+   * Subscribe to Spot user data without listen keys. Ed25519 uses session.logon
+   * and userDataStream.subscribe; HMAC/RSA uses userDataStream.subscribe.signature.
+   * Margin uses listen tokens; pass marginParams for an isolated symbol, and use
+   * getWSClient().unsubscribeMarginUserDataStreamWithToken(marginParams) to stop it.
    *
    * If reconnected, this will automatically resubscribe unless you unsubscribe manually.
    */
 async subscribeUserDataStream(
     wsKey: WSAPIWsKey,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     isRefreshingToken: boolean = false,
+    marginParams: MarginListenTokenParams = {},
   ): Promise<WSAPIResponse<object> | WSConnectedResult | undefined>
 ⋮----
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+⋮----
 // User data stream works differently for margin, since Feb 2026, via a listen token mechanic
-⋮----
-// validity: 30 * 1000, // milliseconds (30 secs)
-// validity: 5 * 60 * 1000, // milliseconds (5 mins )
-⋮----
-// Set respawn timer, to automatically fetch and sub to new token before expiry. Should be seamless on existing connection.
-⋮----
-// try to respawn 30 seconds before expiration
 ⋮----
 // for Ed25519 keys, no signature is needed, we should already be authenticated in session
 ⋮----
@@ -4990,7 +5004,8 @@ async subscribeUserDataStream(
    */
 unsubscribeUserDataStream(
     wsKey: WSAPIWsKey,
-  ): Promise<WSAPIResponse<{ listenKey: string }>>
+    params?: WSAPIUserDataUnsubscribeRequest,
+  ): Promise<WSAPIResponse<object> | undefined>
 ⋮----
 /**
    *
@@ -5029,6 +5044,8 @@ private setupRequiredEventListeners()
 // Handle notification that user data stream has been terminated (e.g. due to expired listen token) and attempt to automatically resubscribe with new token
 // Designed around margin mode mechanics: https://developers.binance.com/docs/margin_trading/trade-data-stream#response-example-1
 ⋮----
+// Margin token lifecycle is managed by the underlying WebsocketClient.
+⋮----
 // console.log(new Date(), 'ws message received: ', data);
 ⋮----
 private setupSignMechanic()
@@ -5046,8 +5063,6 @@ private handleWSCloseEvent(params: { wsKey: WsKey })
 ⋮----
 // Not a WS API connection
 ⋮----
-// If connection closes and we have a record of subscribing to user data stream on this connection, then we can assume it was likely an unintentional disconnect and we should attempt to resubscribe when it reconnects
-⋮----
 private handleWSReconnectedEvent(params: { wsKey: WsKey })
 ⋮----
 // Not a WS API connection
@@ -5061,11 +5076,6 @@ private handleWSReconnectedEvent(params: { wsKey: WsKey })
 // Delay existing timer, if exists
 ⋮----
 // Queue resubscribe workflow
-
-================
-File: .nvmrc
-================
-v24.22.3
 
 ================
 File: src/types/websockets/ws-api.ts
@@ -5469,7 +5479,7 @@ export interface WsAPITopicRequestParamMap<TWSKey = WsKey> {
     filter?: { e?: string[]; s?: string[]; a?: string[]; x?: string[] };
   };
   'userDataStream.subscribe.signature': { timestamp: number };
-  'userDataStream.unsubscribe': void;
+  'userDataStream.unsubscribe': void | WSAPIUserDataUnsubscribeRequest;
 
   /**
    * User data streams, margin:
@@ -5686,8 +5696,9 @@ export interface WsAPIOperationResponseMap {
   'userDataStream.start': WSAPIResponse<{ listenKey: string }>;
   'userDataStream.ping': WSAPIResponse<object>;
   'userDataStream.stop': WSAPIResponse<object>;
-  'userDataStream.subscribe': WSAPIResponse<object>;
-  'userDataStream.subscribe.signature': WSAPIResponse<object>;
+  'userDataStream.subscribe': WSAPIResponse<WSAPIUserDataSubscription>;
+  'userDataStream.subscribe.signature': WSAPIResponse<WSAPIUserDataSubscription>;
+  'userDataStream.subscribe.listenToken': WSAPIResponse<WSAPIMarginUserDataSubscription>;
   'userDataStream.unsubscribe': WSAPIResponse<object>;
 }
 ⋮----
@@ -5735,6 +5746,22 @@ export interface WsAPIOperationResponseMap {
 /**
    * SOR responses
    */
+⋮----
+export interface WSAPIUserDataSubscription {
+  subscriptionId: number;
+}
+⋮----
+export interface WSAPIMarginUserDataSubscription
+  extends WSAPIUserDataSubscription {
+  expirationTime: number;
+}
+⋮----
+export interface WSAPIUserDataUnsubscribeRequest {
+  /** Omit to unsubscribe all subscriptions on this connection. */
+  subscriptionId?: number;
+}
+⋮----
+/** Omit to unsubscribe all subscriptions on this connection. */
 
 ================
 File: src/usdm-client.ts
@@ -15187,9 +15214,16 @@ import WebSocket from 'isomorphic-ws';
 ⋮----
 import { KlineInterval } from './types/shared';
 import {
+  MarginListenTokenParams,
+  MarginListenTokenResponse,
+} from './types/spot';
+import {
   Exact,
+  WSAPIMarginUserDataSubscription,
   WsAPIOperationResponseMap,
+  WSAPIResponse,
   WsAPITopicRequestParamMap,
+  WSAPIUserDataUnsubscribeRequest,
   WsAPIWsKeyTopicMap,
   WsOperation,
   WsRequestOperationBinance,
@@ -15235,6 +15269,7 @@ import {
   isPrivateWsTopic,
   isWSPingFrameAvailable,
   isWSPongFrameAvailable,
+  MarginUserDataWsKey,
   MiscUserDataConnectionState,
   parseEventTypeFromMessage,
   parseRawWsMessage,
@@ -15247,6 +15282,36 @@ import {
   WsTopicRequest,
 } from './util/websockets/websocket-util';
 import { WSConnectedResult } from './util/websockets/WsStore.types';
+⋮----
+export interface MarginUserDataStreamOptions {
+  /** Automatically replace the listen token before expiry. Default: true. */
+  keepRefreshed?: boolean;
+  /** Defaults to marginUserData. Margin listen-token streams are production-only. */
+  wsKey?: MarginUserDataWsKey;
+  /** Restore subscriptions after a dropped connection. Default: true. */
+  resubscribeAfterReconnect?: boolean;
+  /** Delay reconnect subscriptions and failed refresh retries. Default: 500ms. */
+  resubscribeDelayMs?: number;
+}
+⋮----
+/** Automatically replace the listen token before expiry. Default: true. */
+⋮----
+/** Defaults to marginUserData. Margin listen-token streams are production-only. */
+⋮----
+/** Restore subscriptions after a dropped connection. Default: true. */
+⋮----
+/** Delay reconnect subscriptions and failed refresh retries. Default: 500ms. */
+⋮----
+interface MarginTokenSubscriptionState {
+  params: MarginListenTokenParams;
+  wsKey: MarginUserDataWsKey;
+  subscriptionId?: number;
+  timer?: ReturnType<typeof setTimeout>;
+  pending?: Promise<WSAPIResponse<WSAPIMarginUserDataSubscription>>;
+  keepRefreshed: boolean;
+  resubscribeAfterReconnect: boolean;
+  resubscribeDelayMs: number;
+}
 ⋮----
 type TopicRequestsPerWsKeyEntry = [WsKey, WsTopicRequest<string>[]];
 ⋮----
@@ -15292,6 +15357,8 @@ constructor(options?: WSClientConfigurableOptions, logger?: DefaultLogger)
      */
 ⋮----
 // fn pointers:
+⋮----
+public close(wsKey: WsKey, force?: boolean): void
 ⋮----
 protected onWsCloseCleanup(wsKey: WsKey): void
 ⋮----
@@ -15763,14 +15830,44 @@ public async subscribeSpotUserDataStream(
    */
 public unsubscribeSpotUserDataStream(wsKey: WsKey = 'main'): Promise<void>
 ⋮----
-public async fetchMarginListenToken(params?: {
-    symbol?: string;
-    isIsolated?: boolean;
-    validity?: number;
-  }): Promise<{
-    token: string;
-    expirationTime: number;
-  }>
+/**
+   * Subscribe to Margin user data using a listen token, without session.logon.
+   * Cross margin is the default; isolated margin requires isIsolated and symbol.
+   * Each scope is renewed by creating a new token and resubscribing before expiry.
+   * Use unsubscribeMarginUserDataStreamWithToken() to stop a scope.
+   * https://developers.binance.com/en/docs/products/margin-trading/listen-token-data-stream
+   */
+public async subscribeMarginUserDataStreamWithToken(
+    params: MarginListenTokenParams = {},
+    options: MarginUserDataStreamOptions = {},
+  ): Promise<WSAPIResponse<WSAPIMarginUserDataSubscription>>
+⋮----
+private async openMarginTokenSubscription(
+    scope: string,
+    state: MarginTokenSubscriptionState,
+  ): Promise<WSAPIResponse<WSAPIMarginUserDataSubscription>>
+⋮----
+private scheduleMarginTokenSubscription(
+    scope: string,
+    state: MarginTokenSubscriptionState,
+    delay: number,
+  ): void
+⋮----
+/** Stop renewal and unsubscribe only this cross or isolated Margin scope. */
+public async unsubscribeMarginUserDataStreamWithToken(
+    params: MarginListenTokenParams = {},
+    wsKey: MarginUserDataWsKey = WS_KEY_MAP.marginUserData,
+  ): Promise<WSAPIResponse<object> | undefined>
+⋮----
+/** Stop all Margin token subscriptions, or just the given subscription ID. */
+public async unsubscribeMarginUserDataStreamsWithToken(
+    params?: WSAPIUserDataUnsubscribeRequest,
+    wsKey: MarginUserDataWsKey = WS_KEY_MAP.marginUserData,
+  ): Promise<WSAPIResponse<object> | undefined>
+⋮----
+public async fetchMarginListenToken(
+    params?: MarginListenTokenParams,
+  ): Promise<MarginListenTokenResponse>
 ⋮----
 /**
    * Subscribe to margin user data stream - listen key is automatically generated. Calling multiple times only opens one connection.
@@ -18837,6 +18934,29 @@ client
 
 See [portfolio-client.ts](./src/portfolio-client.ts) for further information.
 
+### Edge runtimes / native fetch (optional)
+
+REST clients accept `customFetch`; axios remains the default transport.
+
+```typescript
+import { MainClient } from 'binance';
+
+const client = new MainClient({
+  api_key: process.env.API_KEY,
+  api_secret: process.env.API_SECRET,
+  customFetch: fetch,
+});
+
+// Cloudflare Workers service binding / egress fetcher:
+const workerClient = new MainClient({
+  api_key: env.API_KEY,
+  api_secret: env.API_SECRET,
+  customFetch: (url, init) => env.MY_FETCHER.fetch(url, init),
+});
+```
+
+A wrapper can add an AbortSignal or `cache: 'no-store'`. Axios request options, adapters, agents and interceptors are ignored in this mode, except `timeout`, which uses `AbortSignal.timeout()` when available. HTTP errors retain the SDK's parsed error shape; errors thrown by your fetch function pass through unchanged. `CustomFetch`, `CustomFetchRequestInit` and `CustomFetchResponse` are exported structural types. For internally created REST clients, pass `restOptions: { customFetch: fetch }` to `WebsocketClient` or `WebsocketAPIClient`.
+
 ## WebSockets
 
 ### WebSocket Consumers
@@ -18972,11 +19092,44 @@ Unsubscribe closes the socket and clears keepalive/retry timers. It does not del
 
 Binance retired the Spot `/api/v3/userDataStream` and cross/isolated Margin `/sapi/v1/userDataStream` endpoints on February 20, 2026. Their SDK helpers remain available with deprecation tags for compatibility. See the [Spot changelog](https://developers.binance.com/en/docs/products/spot/CHANGELOG#2026-01-21) and [Margin changelog](https://developers.binance.com/en/docs/products/margin-trading/change-log#2026-01-21).
 
-For Spot, use `WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI)` and `unsubscribeUserDataStream(WS_KEY_MAP.mainWSAPI)`; no listen-key keepalive is needed.
+For Spot, use the [WS API user data stream](https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/user-data-stream-requests). Ed25519 keys use `session.logon` then `userDataStream.subscribe`; HMAC/RSA keys use `userDataStream.subscribe.signature`. No listen-key keepalive is needed.
 
-For Margin accounts eligible for [listen tokens](https://developers.binance.com/en/docs/products/margin-trading/listen-token-data-stream), the existing `subscribeUserDataStream(WS_KEY_MAP.marginUserData)` helper handles cross margin and token renewal. It does not accept an isolated-margin symbol. The lower-level token flow requires `isIsolated: true` and `symbol` for isolated margin, plus token replacement and resubscription before expiry.
+```typescript
+const spot = new WebsocketAPIClient({
+  api_key: process.env.API_KEY,
+  api_secret: process.env.API_SECRET,
+});
+spot.getWSClient().on('message', console.log);
+await spot.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI);
+await spot.unsubscribeUserDataStream(WS_KEY_MAP.mainWSAPI);
+// An optional { subscriptionId } targets a single subscription.
+```
 
-New or migrated Margin accounts must use the v2 stream instead. `MainClient.getMarginUserDataListenKeyV2()`, `keepAliveMarginUserDataListenKeyV2()` and `closeMarginUserDataListenKeyV2()` expose its REST lifecycle; connect to `wss://fstream.binance.com/private/ws/<listenKey>`. Binance's [November 24 update](https://developers.binance.com/en/docs/products/margin-trading/change-log#2026-11-24) includes isolated events in this stream without a separate isolated key. Automatic v2 lifecycle management and a complete isolated-margin migration are not implemented by this change. Futures listen-key streams are unaffected.
+For eligible Margin accounts, `MainClient.getMarginListenToken()` creates a cross-margin token. Pass `{ isIsolated: true, symbol: 'BTCUSDT' }` for isolated margin. Optional `validity` is milliseconds, default/max 24 hours. [Binance documents](https://developers.binance.com/en/docs/products/margin-trading/listen-token-data-stream) one REST endpoint, `POST /sapi/v1/userListenToken`: renewal creates another token and resubscribes before expiry. There are no documented REST token renew/close endpoints.
+
+```typescript
+const margin = new WebsocketClient({
+  api_key: process.env.API_KEY,
+  api_secret: process.env.API_SECRET,
+});
+margin.on('message', console.log);
+await margin.subscribeMarginUserDataStreamWithToken(); // cross margin
+await margin.subscribeMarginUserDataStreamWithToken({
+  isIsolated: true,
+  symbol: 'BTCUSDT',
+});
+// Stop just this isolated scope and its renewal timer:
+await margin.unsubscribeMarginUserDataStreamWithToken({
+  isIsolated: true,
+  symbol: 'BTCUSDT',
+});
+await margin.unsubscribeMarginUserDataStreamWithToken(); // cross margin
+margin.closeAll();
+```
+
+The helper uses `userDataStream.subscribe.listenToken` on `wss://ws-api.binance.com:443/ws-api/v3`, without session authentication. It refreshes each scope before expiry and resubscribes after reconnect. Margin listen-token streams are production-only; there is no documented testnet. To manage tokens yourself, use `fetchMarginListenToken()` and `sendWSAPIRequest()` with `{ authIsOptional: true }`. The existing `WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.marginUserData)` delegates to this helper; its third argument accepts isolated-margin parameters. `unsubscribeUserDataStream()` stops all subscriptions on that connection, or the specified subscription ID.
+
+New or migrated Margin accounts must use the v2 stream instead. `MainClient.getMarginUserDataListenKeyV2()`, `keepAliveMarginUserDataListenKeyV2()` and `closeMarginUserDataListenKeyV2()` expose its REST lifecycle; connect to `wss://fstream.binance.com/private/ws/<listenKey>`. Binance's [November 24 update](https://developers.binance.com/en/docs/products/margin-trading/change-log#2026-11-24) includes isolated events in this stream without a separate isolated key. Automatic v2 lifecycle management is outside this listen-token migration. Futures listen-key streams are unaffected.
 
 #### Preserving large integers in WebSocket messages
 
@@ -27430,6 +27583,30 @@ export interface GetSoftStakingRewardsHistoryResponse {
   rows: SoftStakingRewardsRecord[];
   total: number;
 }
+⋮----
+/** Margin listen tokens default to, and cannot exceed, 24 hours of validity. */
+export interface CrossMarginListenTokenParams {
+  isIsolated?: false;
+  validity?: number;
+}
+⋮----
+export interface IsolatedMarginListenTokenParams {
+  isIsolated: true;
+  symbol: string;
+  validity?: number;
+}
+⋮----
+export type MarginListenTokenParams =
+  | CrossMarginListenTokenParams
+  | IsolatedMarginListenTokenParams;
+⋮----
+export interface MarginListenTokenResponse {
+  token: string;
+  /** Expiration timestamp in milliseconds. */
+  expirationTime: number;
+}
+⋮----
+/** Expiration timestamp in milliseconds. */
 
 ================
 File: src/main-client.ts
@@ -27870,6 +28047,8 @@ import {
   MarginLiquidationLoan,
   MarginLiquidationLoanRepayHistoryResponse,
   MarginLiquidationLoanRepayResponse,
+  MarginListenTokenParams,
+  MarginListenTokenResponse,
   MarginOpenOTOOrderList,
   MarginOrderCountUsageResponse,
   MarginOTOCOOrder,
@@ -31190,14 +31369,15 @@ keepAliveMarginUtaUserDataListenKey(listenKey: string): Promise<object>
 closeMarginUtaUserDataListenKey(): Promise<object>
 ⋮----
 /**
-   * Get/create margin account listenToken for the user data stream
-   * https://developers.binance.com/docs/margin_trading/trade-data-stream
+   * Create a cross-margin token (default), or an isolated-margin token with
+   * isIsolated: true and symbol. Validity is in milliseconds (default/max 24h).
+   * Renew by creating a new token and subscribing again before expiration.
+   * No REST token close endpoint is documented; use userDataStream.unsubscribe.
+   * https://developers.binance.com/en/docs/products/margin-trading/listen-token-data-stream
    */
-getMarginListenToken(params?: {
-    symbol?: string;
-    isIsolated?: boolean;
-    validity?: number;
-  }): Promise<{ token: string; expirationTime: number }>
+getMarginListenToken(
+    params?: MarginListenTokenParams,
+  ): Promise<MarginListenTokenResponse>
 ⋮----
 /**
    *
@@ -31342,7 +31522,7 @@ File: package.json
 ================
 {
   "name": "binance",
-  "version": "3.6.15",
+  "version": "3.7.0",
   "description": "Professional Node.js & JavaScript SDK for Binance REST APIs & WebSockets, with TypeScript & end-to-end tests.",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
