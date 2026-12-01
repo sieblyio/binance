@@ -429,6 +429,8 @@ const workerClient = new MainClient({
 
 A wrapper can add an AbortSignal or `cache: 'no-store'`. Axios request options, adapters, agents and interceptors are ignored in this mode, except `timeout`, which uses `AbortSignal.timeout()` when available. HTTP errors retain the SDK's parsed error shape; errors thrown by your fetch function pass through unchanged. `CustomFetch`, `CustomFetchRequestInit` and `CustomFetchResponse` are exported structural types. For internally created REST clients, pass `restOptions: { customFetch: fetch }` to `WebsocketClient` or `WebsocketAPIClient`.
 
+Runtime transport headers (e.g. User-Agent, Accept-Encoding) can differ between axios and fetch.
+
 ## WebSockets
 
 ### WebSocket Consumers

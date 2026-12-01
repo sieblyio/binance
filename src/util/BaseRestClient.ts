@@ -258,6 +258,11 @@ export default abstract class BaseRestClient {
       );
     }
 
+    // Validate before signing/serialisation can coerce binary values into strings.
+    if (this.options.customFetch) {
+      this.validateCustomFetchParams(params);
+    }
+
     // Handles serialisation of params into query string (url?key1=value1&key2=value2), handles encoding of values, adds timestamp and signature to request.
     const { serialisedParams, signature, requestBody } =
       await getRESTRequestSignature(
@@ -340,6 +345,32 @@ export default abstract class BaseRestClient {
         return response;
       })
       .catch((e) => this.parseException(e, options.url));
+  }
+
+  private validateCustomFetchParams(params: any, seen = new Set<object>()) {
+    if (!params || typeof params !== 'object' || seen.has(params)) {
+      return;
+    }
+
+    if (
+      (typeof Buffer !== 'undefined' && Buffer.isBuffer(params)) ||
+      (typeof Blob !== 'undefined' && params instanceof Blob) ||
+      (typeof FormData !== 'undefined' && params instanceof FormData) ||
+      params instanceof ArrayBuffer ||
+      ArrayBuffer.isView(params) ||
+      typeof params.pipe === 'function' ||
+      typeof params.getReader === 'function' ||
+      typeof params[Symbol.asyncIterator] === 'function'
+    ) {
+      throw new Error(
+        'customFetch does not support binary/multipart request bodies; use the default axios transport for this endpoint',
+      );
+    }
+
+    seen.add(params);
+    for (const value of Object.values(params)) {
+      this.validateCustomFetchParams(value, seen);
+    }
   }
 
   private async fetchRequest(options: AxiosRequestConfig) {
@@ -432,8 +463,18 @@ export default abstract class BaseRestClient {
         throw message;
       }
 
+      // Preserve non-Axios values thrown by response processing.
+      if (!axios.isAxiosError(e)) {
+        throw e;
+      }
+
       // request made but no response received
-      throw e;
+      throw Object.assign(new Error(e.message), {
+        code: e.code,
+        name: e.name,
+        stack: e.stack,
+        requestOptions: this.getDiagnosticRequestOptions(),
+      });
     }
 
     // The request was made and the server responded with a status code
@@ -450,6 +491,24 @@ export default abstract class BaseRestClient {
         api_key: undefined,
         api_secret: undefined,
       },
+    };
+  }
+
+  private getDiagnosticRequestOptions() {
+    // Only include known diagnostic settings. Credentials, custom signers,
+    // URLs (which may contain credentials), and unknown options must not leak.
+    return {
+      testnet: this.options.testnet,
+      demoTrading: this.options.demoTrading,
+      recvWindow: this.options.recvWindow,
+      disableTimeSync: this.options.disableTimeSync,
+      keepAlive: this.options.keepAlive,
+      keepAliveMsecs: this.options.keepAliveMsecs,
+      syncIntervalMs: this.options.syncIntervalMs,
+      strictParamValidation: this.options.strictParamValidation,
+      parseExceptions: this.options.parseExceptions,
+      beautifyResponses: this.options.beautifyResponses,
+      filterUndefinedParams: this.options.filterUndefinedParams,
     };
   }
 
