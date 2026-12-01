@@ -28,19 +28,6 @@ Updated & performant JavaScript & Node.js SDK for the Binance REST APIs and WebS
 
 Take a look at our dedicated [Binance API quickstart guides for major frameworks and JavaScript runtimes](#frameworks--quickstart-guides).
 
-Spot user data stream via the WebSocket API:
-
-```javascript
-import { WebsocketAPIClient, WS_KEY_MAP } from 'binance';
-const ws = new WebsocketAPIClient({
-  api_key: process.env.BINANCE_API_KEY,
-  api_secret: process.env.BINANCE_API_SECRET,
-  beautify: true,
-});
-ws.getWSClient().on('formattedMessage', (data) => console.log(data));
-ws.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI).catch(console.error);
-```
-
 - Professional, robust & performant Binance SDK with leading trading volume in production (livenet).
 - Extensive integration with Binance REST APIs, WebSockets & WebSocket APIs.
 - Complete TypeScript support (with type declarations for all API requests & responses).
@@ -57,7 +44,7 @@ ws.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI).catch(console.error);
   - Event driven messaging.
   - Smart WebSocket persistence
     - Automatically handle silent WebSocket disconnections through timed heartbeats, including the scheduled 24hr disconnect.
-    - Automatically handle listenKey persistence and expiration/refresh.
+    - Automatically refresh listen keys for streams that use them.
     - Emit `reconnected` event when dropped connection is restored.
   - Strongly typed on most WebSocket events, with typeguards available for TypeScript users.
   - Optional:
@@ -145,9 +132,11 @@ Refer to the [examples](./examples) folder for implementation demos.
 
 Check out our JavaScript/TypeScript/Node.js SDKs & Projects:
 
-- Visit our website: [https://Siebly.io](https://siebly.io/)
-- Try our REST API & WebSocket SDKs published on npmjs:
+- Visit our website: [Siebly JavaScript SDKs for Crypto Exchange APIs](https://siebly.io/)
+- Visit our rich technical documentation: [Documentation for Siebly JavaScript SDKs](https://sieblyio.github.io/docs)
+- Try our REST API & WebSocket SDKs published on npmjs & open-sourced on GitHub:
   - [Bybit JavaScript SDK: bybit-api](https://www.npmjs.com/package/bybit-api)
+  - [Hyperliquid JavaScript SDK: @siebly/hyperliquid-api](https://www.npmjs.com/package/@siebly/hyperliquid-api)
   - [Kraken JavaScript SDK: @siebly/kraken-api](https://www.npmjs.com/package/@siebly/kraken-api)
   - [OKX JavaScript SDK: okx-api](https://www.npmjs.com/package/okx-api)
   - [Binance JavaScript SDK: binance](https://www.npmjs.com/package/binance)
@@ -453,8 +442,8 @@ const API_SECRET = 'yyy';
  * Just make an instance of the WS Client and subscribe to topics. It'll handle the rest.
  */
 const wsClient = new WebsocketClient({
-  api_key: key,
-  api_secret: secret,
+  api_key: API_KEY,
+  api_secret: API_SECRET,
   // Optional: when enabled, the SDK will try to format incoming data into more readable objects.
   // Beautified data is emitted via the "formattedMessage" event
   beautify: true,
@@ -540,17 +529,15 @@ wsClient.subscribe(
   'main',
 );
 
-/**
- * For the user data stream, these convenient subscribe methods open a dedicated
- * connection with the listen key workflow:
- */
-
+// USD-M Futures, COIN-M Futures and Portfolio Margin user data streams use listen keys.
 wsClient.subscribeUsdFuturesUserDataStream();
 wsClient.subscribeCoinFuturesUserDataStream();
 wsClient.subscribePortfolioMarginUserDataStream();
 ```
 
-See [websocket-client.ts](./src/websocket-client.ts) for further information. Also see [ws-userdata.ts](./examples/ws-userdata.ts) for user data examples.
+For Spot account and order updates, call `subscribeUserDataStream(WS_KEY_MAP.mainWSAPI)` on a `WebsocketAPIClient`. See the [Spot user data example](./examples/WebSockets/Private(userdata)/ws-userdata-wsapi.ts) or the [cross margin example](./examples/WebSockets/Private(userdata)/ws-userdata-wsapi-margin.ts).
+
+See [websocket-client.ts](./src/websocket-client.ts) for further information.
 
 #### Futures user data stream lifecycle
 
@@ -934,6 +921,7 @@ Have my projects helped you? Share the love, there are many ways you can show yo
   - Binance (receive a 20% fee discount!): https://accounts.binance.com/register?ref=OKFFGIJJ
   - HyperLiquid (receive a 4% fee discount!): https://app.hyperliquid.xyz/join/SIEBLY
   - Gate: https://www.gate.io/signup/NODESDKS?ref_type=103
+  - Kucoin (receive a 10% fee discount!): https://www.kucoin.com/r/broker/SIEBLYSDK <!--  OR https://www.kucoin.com/r/rf/CXEEUWJ3 -->
 
 <!---
 old ones:
