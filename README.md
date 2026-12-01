@@ -28,15 +28,6 @@ Updated & performant JavaScript & Node.js SDK for the Binance REST APIs and WebS
 
 Take a look at our dedicated [Binance API quickstart guides for major frameworks and JavaScript runtimes](#frameworks--quickstart-guides).
 
-Spot user data stream (listen key is created and kept alive for you):
-
-```javascript
-import { WebsocketClient } from 'binance';
-const ws = new WebsocketClient({ api_key: 'key', api_secret: 'secret' });
-ws.on('formattedMessage', (data) => console.log(data));
-ws.subscribeSpotUserDataStream();
-```
-
 - Professional, robust & performant Binance SDK with leading trading volume in production (livenet).
 - Extensive integration with Binance REST APIs, WebSockets & WebSocket APIs.
 - Complete TypeScript support (with type declarations for all API requests & responses).
@@ -53,7 +44,7 @@ ws.subscribeSpotUserDataStream();
   - Event driven messaging.
   - Smart WebSocket persistence
     - Automatically handle silent WebSocket disconnections through timed heartbeats, including the scheduled 24hr disconnect.
-    - Automatically handle listenKey persistence and expiration/refresh.
+    - Automatically refresh listen keys for streams that use them.
     - Emit `reconnected` event when dropped connection is restored.
   - Strongly typed on most WebSocket events, with typeguards available for TypeScript users.
   - Optional:
@@ -426,8 +417,8 @@ const API_SECRET = 'yyy';
  * Just make an instance of the WS Client and subscribe to topics. It'll handle the rest.
  */
 const wsClient = new WebsocketClient({
-  api_key: key,
-  api_secret: secret,
+  api_key: API_KEY,
+  api_secret: API_SECRET,
   // Optional: when enabled, the SDK will try to format incoming data into more readable objects.
   // Beautified data is emitted via the "formattedMessage" event
   beautify: true,
@@ -513,19 +504,14 @@ wsClient.subscribe(
   'main',
 );
 
-/**
- * For the user data stream, these convenient subscribe methods open a dedicated
- * connection with the listen key workflow:
- */
-
-wsClient.subscribeSpotUserDataStream();
-wsClient.subscribeMarginUserDataStream();
-wsClient.subscribeIsolatedMarginUserDataStream('BTCUSDT');
+// USD-M Futures and Portfolio Margin user data streams use listen keys.
 wsClient.subscribeUsdFuturesUserDataStream();
 wsClient.subscribePortfolioMarginUserDataStream();
 ```
 
-See [websocket-client.ts](./src/websocket-client.ts) for further information. Also see [ws-userdata.ts](./examples/ws-userdata.ts) for user data examples.
+For Spot account and order updates, call `subscribeUserDataStream(WS_KEY_MAP.mainWSAPI)` on a `WebsocketAPIClient`. See the [Spot user data example](./examples/WebSockets/Private(userdata)/ws-userdata-wsapi.ts) or the [cross margin example](./examples/WebSockets/Private(userdata)/ws-userdata-wsapi-margin.ts).
+
+See [websocket-client.ts](./src/websocket-client.ts) for further information.
 
 #### Preserving large integers in WebSocket messages
 
