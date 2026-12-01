@@ -4,7 +4,8 @@ import {
   isWsFormattedSpotUserDataEvent,
   isWsFormattedSpotUserDataExecutionReport,
   isWsFormattedUserDataEvent,
-  WebsocketClient,
+  WebsocketAPIClient,
+  WS_KEY_MAP,
   WsUserDataEvents,
 } from '../../../src/index';
 
@@ -37,7 +38,7 @@ import {
     },
   };
 
-  const wsClient = new WebsocketClient(
+  const wsApiClient = new WebsocketAPIClient(
     {
       api_key: key,
       api_secret: secret,
@@ -45,6 +46,7 @@ import {
     },
     logger,
   );
+  const wsClient = wsApiClient.getWSClient();
 
   // wsClient.on('message', (data) => {
   //   console.log('raw message received ', JSON.stringify(data, null, 2));
@@ -87,7 +89,7 @@ import {
 
   wsClient.on('formattedMessage', (data) => {
     // The wsKey can be parsed to determine the type of message (what websocket it came from)
-    // if (!Array.isArray(data) && data.wsKey.includes('userData')) {
+    // if (!Array.isArray(data) && (data.wsKey.includes('userData') || data.wsKey === WS_KEY_MAP.mainWSAPI)) {
     //   return onUserDataEvent(data);
     // }
 
@@ -100,7 +102,10 @@ import {
 
   let didConnectUserDataSuccessfully = false;
   wsClient.on('open', (data) => {
-    if (data.wsKey.includes('userData')) {
+    if (
+      data.wsKey.includes('userData') ||
+      data.wsKey === WS_KEY_MAP.mainWSAPI
+    ) {
       didConnectUserDataSuccessfully = true;
     }
     console.log('connection opened open:', data.wsKey, data.wsUrl);
@@ -121,13 +126,18 @@ import {
 
     // Note: manually re-subscribing like this may only be needed if the FIRST user data connection attempt failed
     // Capture exceptions using the error event, and handle this.
-    if (!didConnectUserDataSuccessfully && data.wsKey.includes('userData')) {
+    if (
+      !didConnectUserDataSuccessfully &&
+      (data.wsKey.includes('userData') || data.wsKey === WS_KEY_MAP.mainWSAPI)
+    ) {
       setTimeout(() => {
         console.warn(
           `Retrying connection to userdata ws ${data.wsKey} in 1 second...`,
         );
-        if (data.wsKey.includes('spot')) {
-          wsClient.subscribeSpotUserDataStream();
+        if (data.wsKey === WS_KEY_MAP.mainWSAPI) {
+          wsApiClient
+            .subscribeUserDataStream(WS_KEY_MAP.mainWSAPI)
+            .catch(console.error);
         } else if (data.wsKey.includes('usdm')) {
           wsClient.subscribeUsdFuturesUserDataStream();
         }
@@ -135,8 +145,10 @@ import {
     }
   });
 
-  wsClient.subscribeSpotUserDataStream();
-  // wsClient.subscribeMarginUserDataStream();
-  // wsClient.subscribeIsolatedMarginUserDataStream('BTCUSDT');
+  wsApiClient
+    .subscribeUserDataStream(WS_KEY_MAP.mainWSAPI)
+    .catch(console.error);
+  // await wsClient.subscribeMarginUserDataStreamWithToken();
+  // await wsClient.subscribeMarginUserDataStreamWithToken({ isIsolated: true, symbol: 'BTCUSDT' });
   wsClient.subscribeUsdFuturesUserDataStream();
 })();

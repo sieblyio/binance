@@ -406,6 +406,29 @@ client
 
 See [portfolio-client.ts](./src/portfolio-client.ts) for further information.
 
+### Edge runtimes / native fetch (optional)
+
+REST clients accept `customFetch`; axios remains the default transport.
+
+```typescript
+import { MainClient } from 'binance';
+
+const client = new MainClient({
+  api_key: process.env.API_KEY,
+  api_secret: process.env.API_SECRET,
+  customFetch: fetch,
+});
+
+// Cloudflare Workers service binding / egress fetcher:
+const workerClient = new MainClient({
+  api_key: env.API_KEY,
+  api_secret: env.API_SECRET,
+  customFetch: (url, init) => env.MY_FETCHER.fetch(url, init),
+});
+```
+
+A wrapper can add an AbortSignal or `cache: 'no-store'`. Axios request options, adapters, agents and interceptors are ignored in this mode, except `timeout`, which uses `AbortSignal.timeout()` when available. HTTP errors retain the SDK's parsed error shape; errors thrown by your fetch function pass through unchanged. `CustomFetch`, `CustomFetchRequestInit` and `CustomFetchResponse` are exported structural types. For internally created REST clients, pass `restOptions: { customFetch: fetch }` to `WebsocketClient` or `WebsocketAPIClient`.
+
 ## WebSockets
 
 ### WebSocket Consumers
@@ -541,11 +564,44 @@ Unsubscribe closes the socket and clears keepalive/retry timers. It does not del
 
 Binance retired the Spot `/api/v3/userDataStream` and cross/isolated Margin `/sapi/v1/userDataStream` endpoints on February 20, 2026. Their SDK helpers remain available with deprecation tags for compatibility. See the [Spot changelog](https://developers.binance.com/en/docs/products/spot/CHANGELOG#2026-01-21) and [Margin changelog](https://developers.binance.com/en/docs/products/margin-trading/change-log#2026-01-21).
 
-For Spot, use `WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI)` and `unsubscribeUserDataStream(WS_KEY_MAP.mainWSAPI)`; no listen-key keepalive is needed.
+For Spot, use the [WS API user data stream](https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/user-data-stream-requests). Ed25519 keys use `session.logon` then `userDataStream.subscribe`; HMAC/RSA keys use `userDataStream.subscribe.signature`. No listen-key keepalive is needed.
 
-For Margin accounts eligible for [listen tokens](https://developers.binance.com/en/docs/products/margin-trading/listen-token-data-stream), the existing `subscribeUserDataStream(WS_KEY_MAP.marginUserData)` helper handles cross margin and token renewal. It does not accept an isolated-margin symbol. The lower-level token flow requires `isIsolated: true` and `symbol` for isolated margin, plus token replacement and resubscription before expiry.
+```typescript
+const spot = new WebsocketAPIClient({
+  api_key: process.env.API_KEY,
+  api_secret: process.env.API_SECRET,
+});
+spot.getWSClient().on('message', console.log);
+await spot.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI);
+await spot.unsubscribeUserDataStream(WS_KEY_MAP.mainWSAPI);
+// An optional { subscriptionId } targets a single subscription.
+```
 
-New or migrated Margin accounts must use the v2 stream instead. `MainClient.getMarginUserDataListenKeyV2()`, `keepAliveMarginUserDataListenKeyV2()` and `closeMarginUserDataListenKeyV2()` expose its REST lifecycle; connect to `wss://fstream.binance.com/private/ws/<listenKey>`. Binance's [November 24 update](https://developers.binance.com/en/docs/products/margin-trading/change-log#2026-11-24) includes isolated events in this stream without a separate isolated key. Automatic v2 lifecycle management and a complete isolated-margin migration are not implemented by this change. Futures listen-key streams are unaffected.
+For eligible Margin accounts, `MainClient.getMarginListenToken()` creates a cross-margin token. Pass `{ isIsolated: true, symbol: 'BTCUSDT' }` for isolated margin. Optional `validity` is milliseconds, default/max 24 hours. [Binance documents](https://developers.binance.com/en/docs/products/margin-trading/listen-token-data-stream) one REST endpoint, `POST /sapi/v1/userListenToken`: renewal creates another token and resubscribes before expiry. There are no documented REST token renew/close endpoints.
+
+```typescript
+const margin = new WebsocketClient({
+  api_key: process.env.API_KEY,
+  api_secret: process.env.API_SECRET,
+});
+margin.on('message', console.log);
+await margin.subscribeMarginUserDataStreamWithToken(); // cross margin
+await margin.subscribeMarginUserDataStreamWithToken({
+  isIsolated: true,
+  symbol: 'BTCUSDT',
+});
+// Stop just this isolated scope and its renewal timer:
+await margin.unsubscribeMarginUserDataStreamWithToken({
+  isIsolated: true,
+  symbol: 'BTCUSDT',
+});
+await margin.unsubscribeMarginUserDataStreamWithToken(); // cross margin
+margin.closeAll();
+```
+
+The helper uses `userDataStream.subscribe.listenToken` on `wss://ws-api.binance.com:443/ws-api/v3`, without session authentication. It refreshes each scope before expiry and resubscribes after reconnect. Margin listen-token streams are production-only; there is no documented testnet. To manage tokens yourself, use `fetchMarginListenToken()` and `sendWSAPIRequest()` with `{ authIsOptional: true }`. The existing `WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.marginUserData)` delegates to this helper; its third argument accepts isolated-margin parameters. `unsubscribeUserDataStream()` stops all subscriptions on that connection, or the specified subscription ID.
+
+New or migrated Margin accounts must use the v2 stream instead. `MainClient.getMarginUserDataListenKeyV2()`, `keepAliveMarginUserDataListenKeyV2()` and `closeMarginUserDataListenKeyV2()` expose its REST lifecycle; connect to `wss://fstream.binance.com/private/ws/<listenKey>`. Binance's [November 24 update](https://developers.binance.com/en/docs/products/margin-trading/change-log#2026-11-24) includes isolated events in this stream without a separate isolated key. Automatic v2 lifecycle management is outside this listen-token migration. Futures listen-key streams are unaffected.
 
 #### Preserving large integers in WebSocket messages
 

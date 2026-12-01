@@ -7,6 +7,7 @@ import https from 'https';
 import { BinanceBaseUrlKey } from '../types/shared';
 import Beautifier from './beautifier';
 import {
+  CustomFetchRequestInit,
   generateNewOrderId,
   GenericAPIResponse,
   getOrderIdPrefix,
@@ -269,8 +270,13 @@ export default abstract class BaseRestClient {
 
     const baseUrl = baseUrlOverride || this.baseUrl;
 
-    const options = {
-      ...this.globalRequestOptions,
+    const options: AxiosRequestConfig & { url: string; json: boolean } = {
+      ...(this.options.customFetch
+        ? {
+            timeout: this.globalRequestOptions.timeout,
+            headers: this.key ? { 'X-MBX-APIKEY': this.key } : {},
+          }
+        : this.globalRequestOptions),
       url: [baseUrl, endpoint].join('/'),
       method: method,
       json: true,
@@ -304,7 +310,11 @@ export default abstract class BaseRestClient {
     //   ),
     // );
 
-    return axios(options)
+    // Fetch/network errors must reach the caller unchanged, outside parseException.
+    const responsePromise = this.options.customFetch
+      ? Promise.resolve(await this.fetchRequest(options))
+      : axios(options);
+    return responsePromise
       .then((response) => {
         this.updateApiLimitState(response.headers);
         if (response.status == 200) {
@@ -330,6 +340,73 @@ export default abstract class BaseRestClient {
         return response;
       })
       .catch((e) => this.parseException(e, options.url));
+  }
+
+  private async fetchRequest(options: AxiosRequestConfig) {
+    const headers: Record<string, string> = {
+      Accept: 'application/json, text/plain, */*',
+    };
+    for (const [key, value] of Object.entries(options.headers || {})) {
+      if (value !== undefined && value !== null && value !== false) {
+        headers[key] = String(value);
+      }
+    }
+    const body =
+      typeof options.data === 'string'
+        ? options.data
+        : options.data === undefined
+          ? undefined
+          : JSON.stringify(options.data);
+    if (
+      !Object.keys(headers).some((key) => key.toLowerCase() === 'content-type')
+    ) {
+      if (options.data !== undefined && typeof options.data !== 'string') {
+        headers['content-type'] = 'application/json';
+      } else if (['POST', 'PUT', 'PATCH'].includes(options.method!)) {
+        headers['content-type'] = 'application/x-www-form-urlencoded';
+      }
+    }
+    const init: CustomFetchRequestInit = {
+      method: options.method!,
+      headers,
+      ...(body === undefined ? {} : { body }),
+    };
+    if (
+      options.timeout &&
+      typeof AbortSignal !== 'undefined' &&
+      typeof AbortSignal.timeout === 'function'
+    ) {
+      init.signal = AbortSignal.timeout(options.timeout);
+    }
+    const fetchFn = this.options.customFetch!;
+    const res = await fetchFn(axios.getUri(options), init);
+    const text = await res.text();
+    let data: any = text;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      // Match axios: non-JSON responses remain strings.
+    }
+    const responseHeaders: Record<string, string> = {};
+    res.headers.forEach((value, key) => {
+      responseHeaders[key.toLowerCase()] = value;
+    });
+    const response = {
+      data,
+      status: res.status,
+      statusText: res.statusText,
+      headers: responseHeaders,
+    };
+    if (res.status < 200 || res.status >= 300) {
+      this.parseException(
+        {
+          response,
+          message: `Request failed with status code ${res.status}`,
+        } as AxiosError<{ code: string; msg: string }>,
+        options.url!,
+      );
+    }
+    return response;
   }
 
   /**
@@ -367,7 +444,7 @@ export default abstract class BaseRestClient {
       body: response.data,
       headers: response.headers,
       requestUrl: url,
-      requestBody: request.body,
+      requestBody: request?.body,
       requestOptions: {
         ...this.options,
         api_key: undefined,

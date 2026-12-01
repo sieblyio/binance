@@ -183,9 +183,16 @@ async function main() {
     const response = await wsClient.subscribeUserDataStream(
       // The `marginUserData` wsKey will connect to the cross margin Websocket API on Binance.
       WS_KEY_MAP.marginUserData,
+      false,
+      // Cross margin by default. For isolated margin use:
+      // { isIsolated: true, symbol: 'BTCUSDT' },
     );
 
     console.log('subscribeUserDataStream response: ', response);
+    // To stop all subscriptions and token renewal:
+    // await wsClient.unsubscribeUserDataStream(WS_KEY_MAP.marginUserData);
+    // To stop an isolated scope only:
+    // await wsClient.getWSClient().unsubscribeMarginUserDataStreamWithToken({ isIsolated: true, symbol: 'BTCUSDT' });
   } catch (e) {
     console.log('subscribeUserDataStream error: ', e);
   }

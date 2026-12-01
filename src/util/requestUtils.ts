@@ -14,7 +14,34 @@ import {
 
 export type RestClient = MainClient | USDMClient;
 
+export interface CustomFetchRequestInit {
+  method: string;
+  headers: Record<string, string>;
+  body?: string;
+  signal?: AbortSignal;
+}
+
+export interface CustomFetchResponse {
+  status: number;
+  statusText: string;
+  headers: { forEach(callback: (value: string, key: string) => void): void };
+  text(): Promise<string>;
+}
+
+export type CustomFetch = (
+  url: string,
+  init: CustomFetchRequestInit,
+) => Promise<CustomFetchResponse>;
+
 export interface RestClientOptions {
+  /**
+   * Send REST requests with this fetch-compatible function instead of axios.
+   * Pass native fetch or a wrapper (e.g. a Cloudflare service binding).
+   * Axios request options, adapters, agents and interceptors are ignored, except
+   * timeout, which uses AbortSignal.timeout() when supported. Default: axios.
+   */
+  customFetch?: CustomFetch;
+
   api_key?: string;
 
   api_secret?: string;
