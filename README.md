@@ -28,13 +28,17 @@ Updated & performant JavaScript & Node.js SDK for the Binance REST APIs and WebS
 
 Take a look at our dedicated [Binance API quickstart guides for major frameworks and JavaScript runtimes](#frameworks--quickstart-guides).
 
-Spot user data stream (listen key is created and kept alive for you):
+Spot user data stream via the WebSocket API:
 
 ```javascript
-import { WebsocketClient } from 'binance';
-const ws = new WebsocketClient({ api_key: 'key', api_secret: 'secret' });
-ws.on('formattedMessage', (data) => console.log(data));
-ws.subscribeSpotUserDataStream();
+import { WebsocketAPIClient, WS_KEY_MAP } from 'binance';
+const ws = new WebsocketAPIClient({
+  api_key: process.env.BINANCE_API_KEY,
+  api_secret: process.env.BINANCE_API_SECRET,
+  beautify: true,
+});
+ws.getWSClient().on('formattedMessage', (data) => console.log(data));
+ws.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI).catch(console.error);
 ```
 
 - Professional, robust & performant Binance SDK with leading trading volume in production (livenet).
@@ -516,14 +520,32 @@ wsClient.subscribe(
  * connection with the listen key workflow:
  */
 
-wsClient.subscribeSpotUserDataStream();
-wsClient.subscribeMarginUserDataStream();
-wsClient.subscribeIsolatedMarginUserDataStream('BTCUSDT');
 wsClient.subscribeUsdFuturesUserDataStream();
+wsClient.subscribeCoinFuturesUserDataStream();
 wsClient.subscribePortfolioMarginUserDataStream();
 ```
 
 See [websocket-client.ts](./src/websocket-client.ts) for further information. Also see [ws-userdata.ts](./examples/ws-userdata.ts) for user data examples.
+
+#### Futures user data stream lifecycle
+
+`subscribeUsdFuturesUserDataStream()` and `subscribeCoinFuturesUserDataStream()` resolve `undefined` if the REST listen-key request fails. The client logs the failure and emits `exception`; it does not retry the initial subscription automatically. Later respawns are retried. Socket connection failures can still reject the promise.
+
+Each subscribe call requests a listen key from REST. When Binance returns the same active key, the existing socket is reused, although the shared connection layer logs `Refused to connect to ws with existing active connection` at error level. Prefer subscribing once per stream.
+
+After a successful respawn, `reconnected` is the signal to reconcile account state. Socket drops and `listenKeyExpired` normally emit `reconnecting` first; keepalive failure paths may emit `close` instead.
+
+Unsubscribe closes the socket and clears keepalive/retry timers. It does not delete the listen key on Binance. To invalidate it, separately call `USDMClient.closeFuturesUserDataListenKey()` or `CoinMClient.closeFuturesUserDataListenKey()`. Pass the same wsKey to subscribe and unsubscribe, including `usdmTestnet`, `usdmTestnetPrivate`, or `coinmTestnet` when explicitly selected.
+
+#### Retired Spot and Margin listen-key helpers
+
+Binance retired the Spot `/api/v3/userDataStream` and cross/isolated Margin `/sapi/v1/userDataStream` endpoints on February 20, 2026. Their SDK helpers remain available with deprecation tags for compatibility. See the [Spot changelog](https://developers.binance.com/en/docs/products/spot/CHANGELOG#2026-01-21) and [Margin changelog](https://developers.binance.com/en/docs/products/margin-trading/change-log#2026-01-21).
+
+For Spot, use `WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI)` and `unsubscribeUserDataStream(WS_KEY_MAP.mainWSAPI)`; no listen-key keepalive is needed.
+
+For Margin accounts eligible for [listen tokens](https://developers.binance.com/en/docs/products/margin-trading/listen-token-data-stream), the existing `subscribeUserDataStream(WS_KEY_MAP.marginUserData)` helper handles cross margin and token renewal. It does not accept an isolated-margin symbol. The lower-level token flow requires `isIsolated: true` and `symbol` for isolated margin, plus token replacement and resubscription before expiry.
+
+New or migrated Margin accounts must use the v2 stream instead. `MainClient.getMarginUserDataListenKeyV2()`, `keepAliveMarginUserDataListenKeyV2()` and `closeMarginUserDataListenKeyV2()` expose its REST lifecycle; connect to `wss://fstream.binance.com/private/ws/<listenKey>`. Binance's [November 24 update](https://developers.binance.com/en/docs/products/margin-trading/change-log#2026-11-24) includes isolated events in this stream without a separate isolated key. Automatic v2 lifecycle management and a complete isolated-margin migration are not implemented by this change. Futures listen-key streams are unaffected.
 
 #### Preserving large integers in WebSocket messages
 
@@ -591,6 +613,8 @@ Each call to this method is wrapped in a promise, which you can async await for 
 The WebSocket API is also available in a promise-wrapped REST-like format. Either, as above, await any calls to `sendWSAPIRequest(...)`, or directly use the convenient WebsocketAPIClient. This class is very similar to existing REST API classes (such as the MainClient or USDMClient).
 
 It provides one function per endpoint, feels like a REST API and will automatically route your request via an automatically persisted, authenticated and health-checked WebSocket API connection.
+
+Known limitation (automation-tracker #60): if an automatic Ed25519 `session.logon` is rejected, the SDK emits `exception`, but requests awaiting authentication can remain pending. A reconnect is not a reliable recovery. Monitor `exception` and apply an application-level timeout; a timeout alone does not cancel the underlying request. Correct the credentials or IP restrictions and recreate the client before retrying. The fix is deferred because authentication is awaited by the shared socket-open callback, which currently has no rejection handler; rejecting its shared promise directly can cause an unhandled rejection.
 
 Below is an example showing how easy it is to use the WebSocket API without any concern for the complexity of managing WebSockets.
 

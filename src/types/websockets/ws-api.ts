@@ -388,11 +388,9 @@ export interface WsAPITopicRequestParamMap<TWSKey = WsKey> {
    * - Futures:
    * https://developers.binance.com/docs/derivatives/usds-margined-futures/trading/websocket-api
    */
-  'order.place': (TWSKey extends WsAPIFuturesWsKey
+  'order.place': TWSKey extends WsAPIFuturesWsKey
     ? WSAPINewFuturesOrderRequest
-    : WSAPINewSpotOrderRequest) & {
-    timestamp?: number;
-  };
+    : WSAPINewSpotOrderRequest;
   'order.test': WSAPIOrderTestRequest;
   'order.status': TWSKey extends WsAPIFuturesWsKey
     ? WSAPIFuturesOrderStatusRequest

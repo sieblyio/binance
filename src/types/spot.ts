@@ -190,13 +190,22 @@ export interface TransferBrokerSubAccountParams {
   amount: number;
 }
 
+export type ConvertWalletType =
+  | 'SPOT'
+  | 'FUNDING'
+  | 'EARN'
+  | 'SPOT_FUNDING'
+  | 'FUNDING_EARN'
+  | 'SPOT_FUNDING_EARN'
+  | 'SPOT_EARN';
+
 export interface ConvertQuoteRequestParams {
   fromAsset: string;
   toAsset: string;
   fromAmount?: number;
   toAmount?: number;
-  walletType?: string;
-  validTime?: string;
+  walletType?: ConvertWalletType;
+  validTime?: '10s' | '30s' | '1m';
 }
 
 export interface EnableConvertSubAccountParams {
@@ -215,8 +224,10 @@ export interface GetOrderStatusParams {
 
 export interface GetConvertTradeHistoryParams {
   startTime: number;
-  endTime?: number;
-  limit?: string;
+  /** At most 30 days after startTime. */
+  endTime: number;
+  /** Default 100; maximum 1000. */
+  limit?: number;
 }
 
 export interface TransferBrokerSubAccount {
@@ -393,6 +404,7 @@ export interface UserAssetDribbletDetail {
   operateTime: number;
   transferedAmount: numberInString;
   fromAsset: string;
+  targetAsset: string;
 }
 
 export interface UserAssetDribblet {
@@ -474,6 +486,10 @@ type SpotPegOffsetType = 'PRICE_LEVEL';
  * remaining quantity x limit price to free in the same balance update. Applies to LIMIT GTC,
  * triggered STOP_LOSS_LIMIT/TAKE_PROFIT_LIMIT, order-list limits and SOR; icebergs keep the full lock.
  */
+/**
+ * Use decimal strings for exact prices/quantities, especially below 0.000001.
+ * Numeric inputs retain JavaScript number formatting, which can use exponent notation.
+ */
 export interface NewSpotOrderParams<
   T extends OrderType = OrderType,
   RT extends OrderResponseType | undefined = OrderResponseType,
@@ -482,17 +498,17 @@ export interface NewSpotOrderParams<
   side: OrderSide;
   type: T;
   timeInForce?: OrderTimeInForce;
-  quantity?: number;
-  quoteOrderQty?: number;
+  quantity?: numberInString;
+  quoteOrderQty?: numberInString;
   /** BUY only; Binance has not decided when this feature will be enabled. */
   quoteNotionalLimit?: number;
-  price?: number;
+  price?: numberInString;
   newClientOrderId?: string;
   strategyId?: number;
   strategyType?: number;
-  stopPrice?: number;
+  stopPrice?: numberInString;
   trailingDelta?: number;
-  icebergQty?: number;
+  icebergQty?: numberInString;
   newOrderRespType?: RT;
   selfTradePreventionMode?: SelfTradePreventionMode;
   pegPriceType?: SpotPegPriceType;
@@ -5876,8 +5892,76 @@ export interface SubmitConvertLimitOrderParams {
   baseAmount?: number;
   quoteAmount?: number;
   side: 'BUY' | 'SELL';
-  walletType?: 'SPOT' | 'FUNDING' | 'SPOT_FUNDING';
+  walletType?: ConvertWalletType;
   expiredType: '1_D' | '3_D' | '7_D' | '30_D';
+}
+
+export interface ConvertPair {
+  fromAsset: string;
+  toAsset: string;
+  fromAssetMinAmount: string;
+  fromAssetMaxAmount: string;
+  toAssetMinAmount: string;
+  toAssetMaxAmount: string;
+  /** Referenced by the limit order docs, but omitted from the exchangeInfo schema. */
+  fromIsBase?: boolean;
+}
+
+export interface ConvertAssetInfo {
+  asset: string;
+  fraction: number;
+}
+
+export interface ConvertQuoteResponse {
+  /** Only returned when the account has enough funds to convert. */
+  quoteId?: string;
+  ratio: string;
+  inverseRatio: string;
+  validTimestamp: number;
+  toAmount: string;
+  fromAmount: string;
+}
+
+export interface AcceptConvertQuoteResponse {
+  orderId: string;
+  createTime: number;
+  orderStatus: 'PROCESS' | 'ACCEPT_SUCCESS' | 'SUCCESS' | 'FAIL';
+}
+
+export interface ConvertOrderStatus {
+  /** Binance returns an int64; JSON.parse can lose precision above Number.MAX_SAFE_INTEGER. */
+  orderId: number;
+  orderStatus: string;
+  fromAsset: string;
+  fromAmount: string;
+  toAsset: string;
+  toAmount: string;
+  ratio: string;
+  inverseRatio: string;
+  createTime: number;
+}
+
+export interface ConvertTrade extends ConvertOrderStatus {
+  quoteId: string;
+}
+
+export interface ConvertTradeHistory {
+  list: ConvertTrade[];
+  startTime: number;
+  endTime: number;
+  limit: number;
+  moreData: boolean;
+}
+
+export interface ConvertLimitOrderResponse {
+  /** Binance returns an int64; JSON.parse can lose precision above Number.MAX_SAFE_INTEGER. */
+  orderId: number;
+  status: string;
+}
+
+export interface CancelConvertLimitOrderParams {
+  /** Prefer an exact decimal string for IDs above Number.MAX_SAFE_INTEGER. */
+  orderId: numberInString;
 }
 
 export interface ConvertLimitOpenOrder {

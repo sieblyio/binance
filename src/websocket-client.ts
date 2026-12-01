@@ -82,12 +82,14 @@ export interface WSAPIRequestFlags {
  * clean out the old dead connection, respawn a fresh one and resubscribe to all the requested topics.
  *
  * If any connection is reconnected, the WS client will:
- * - Emit the "reconnecting" event when the process begins.
+ * - Emit "reconnecting" for socket drops and listenKeyExpired. Keepalive failure
+ *   respawns may emit "close" instead; the preceding event depends on the cause.
  * - Emit the "reconnected" event, when the process has completed. When this event arrives, it is often a
  * good time to execute any synchorisation workflow (e.g. via the REST API) if any information was missed
  * while disconnected.
  *
  * User data streams will use a dedicated connection per stream for increased resilience.
+ * After a successful respawn, "reconnected" is the reliable signal to reconcile state.
  */
 
 export class WebsocketClient extends BaseWebsocketClient<
@@ -1229,6 +1231,10 @@ export class WebsocketClient extends BaseWebsocketClient<
   /**
    * Subscribe to a spot user data stream. Use REST client to generate and persist listen key.
    * Supports spot, margin & isolated margin listen keys.
+   * @deprecated Retired by Binance on 2026-02-20. Use
+   * WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI) and
+   * unsubscribeUserDataStream(WS_KEY_MAP.mainWSAPI) instead; no listen-key keepalive is
+   * needed.
    */
   public async subscribeSpotUserDataStreamWithListenKey(
     wsKey: WsKey,
@@ -1249,6 +1255,10 @@ export class WebsocketClient extends BaseWebsocketClient<
    * Subscribe to spot user data stream - listen key is automatically generated. Calling multiple times only opens one connection.
    *
    * Note: the wsKey parameter is optional, but can be used to connect to other environments for this product group (e.g. port 9443 (main) vs 443 (main2))
+   * @deprecated Retired by Binance on 2026-02-20. Use
+   * WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI) and
+   * unsubscribeUserDataStream(WS_KEY_MAP.mainWSAPI) instead; no listen-key keepalive is
+   * needed.
    */
   public async subscribeSpotUserDataStream(
     wsKey: WsKey = 'main',
@@ -1290,6 +1300,12 @@ export class WebsocketClient extends BaseWebsocketClient<
     }
   }
 
+  /**
+   * @deprecated Retired by Binance on 2026-02-20. Use
+   * WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI) and
+   * unsubscribeUserDataStream(WS_KEY_MAP.mainWSAPI) instead; no listen-key keepalive is
+   * needed.
+   */
   public unsubscribeSpotUserDataStream(wsKey: WsKey = 'main'): Promise<void> {
     return this.closeUserDataStream(wsKey, 'spot');
   }
@@ -1324,6 +1340,10 @@ export class WebsocketClient extends BaseWebsocketClient<
    * Subscribe to margin user data stream - listen key is automatically generated. Calling multiple times only opens one connection.
    *
    * Note: the wsKey parameter is optional, but can be used to connect to other environments for this product group (e.g. port 9443 (main) vs 443 (main2))
+   * @deprecated Retired v1 listen-key stream. Use MainClient.getMarginUserDataListenKeyV2()
+   * with the v2 stream, or
+   * WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.marginUserData) for accounts
+   * eligible for listen tokens. See the README migration notes.
    */
   public async subscribeCrossMarginUserDataStream(
     wsKey: WsKey = 'main',
@@ -1361,6 +1381,12 @@ export class WebsocketClient extends BaseWebsocketClient<
     }
   }
 
+  /**
+   * @deprecated Retired v1 listen-key stream. Use MainClient.getMarginUserDataListenKeyV2()
+   * with the v2 stream, or
+   * WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.marginUserData) for accounts
+   * eligible for listen tokens. See the README migration notes.
+   */
   public unsubscribeCrossMarginUserDataStream(
     wsKey: WsKey = 'main',
   ): Promise<void> {
@@ -1371,6 +1397,10 @@ export class WebsocketClient extends BaseWebsocketClient<
    * Subscribe to isolated margin user data stream - listen key is automatically generated. Calling multiple times only opens one connection.
    *
    * Note: the wsKey parameter is optional, but can be used to connect to other environments for this product group (e.g. port 9443 (main) vs 443 (main2))
+   * @deprecated Retired v1 isolated stream. Use MainClient.getMarginUserDataListenKeyV2()
+   * (includes isolated events), or fetchMarginListenToken({ isIsolated: true, symbol }) with
+   * userDataStream.subscribe.listenToken for eligible accounts. See the README migration
+   * notes.
    */
   public async subscribeIsolatedMarginUserDataStream(
     symbol: string,
@@ -1413,6 +1443,12 @@ export class WebsocketClient extends BaseWebsocketClient<
     }
   }
 
+  /**
+   * @deprecated Retired v1 isolated stream. Use MainClient.getMarginUserDataListenKeyV2()
+   * (includes isolated events), or fetchMarginListenToken({ isIsolated: true, symbol }) with
+   * userDataStream.subscribe.listenToken for eligible accounts. See the README migration
+   * notes.
+   */
   public unsubscribeIsolatedMarginUserDataStream(
     symbol: string,
     wsKey: WsKey = 'main',
@@ -1475,6 +1511,13 @@ export class WebsocketClient extends BaseWebsocketClient<
 
   /**
    * Subscribe to USD-M Futures user data stream - listen key is automatically generated. Calling multiple times only opens one connection.
+   * Each call requests a listen key from REST. If Binance returns the same active key,
+   * the existing socket is reused, but the shared connection layer logs an error
+   * ("Refused to connect to ws with existing active connection").
+   *
+   * Resolves undefined if the listen key request fails, logging and emitting the
+   * error on "exception". The initial subscription is not retried automatically;
+   * only subsequent respawns are retried. Socket connection failures can reject.
    *
    * Note: the wsKey parameter is optional, but can be used to connect to other environments for this product group.
    */
@@ -1523,14 +1566,33 @@ export class WebsocketClient extends BaseWebsocketClient<
     }
   }
 
+  /**
+   * Closes the socket and stops keepalive/retry timers. Does not delete the listen
+   * key on Binance; use USDMClient.closeFuturesUserDataListenKey() to invalidate it.
+   * Pass the same wsKey used to subscribe, including explicit testnet keys.
+   */
   public unsubscribeUsdFuturesUserDataStream(
     wsKey: WsKey = WS_KEY_MAP.usdmPrivate,
   ): Promise<void> {
-    return this.closeUserDataStream(wsKey, 'usdm');
+    const resolvedWsKey =
+      wsKey === WS_KEY_MAP.usdm ? WS_KEY_MAP.usdmPrivate : wsKey;
+    const market =
+      resolvedWsKey === WS_KEY_MAP.usdmTestnet ||
+      resolvedWsKey === WS_KEY_MAP.usdmTestnetPrivate
+        ? 'usdmTestnet'
+        : 'usdm';
+    return this.closeUserDataStream(resolvedWsKey, market);
   }
 
   /**
    * Subscribe to COIN-M Futures user data stream - listen key is automatically generated. Calling multiple times only opens one connection.
+   * Each call requests a listen key from REST. If Binance returns the same active key,
+   * the existing socket is reused, but the shared connection layer logs an error
+   * ("Refused to connect to ws with existing active connection").
+   *
+   * Resolves undefined if the listen key request fails, logging and emitting the
+   * error on "exception". The initial subscription is not retried automatically;
+   * only subsequent respawns are retried. Socket connection failures can reject.
    *
    * Note: the wsKey parameter is optional, but can be used to connect to other environments for this product group.
    */
@@ -1572,10 +1634,16 @@ export class WebsocketClient extends BaseWebsocketClient<
     }
   }
 
+  /**
+   * Closes the socket and stops keepalive/retry timers. Does not delete the listen
+   * key on Binance; use CoinMClient.closeFuturesUserDataListenKey() to invalidate it.
+   * Pass the same wsKey used to subscribe, including explicit testnet keys.
+   */
   public unsubscribeCoinFuturesUserDataStream(
     wsKey: WsKey = 'coinm',
   ): Promise<void> {
-    return this.closeUserDataStream(wsKey, 'coinm');
+    const market = wsKey === WS_KEY_MAP.coinmTestnet ? 'coinmTestnet' : 'coinm';
+    return this.closeUserDataStream(wsKey, market);
   }
 
   /**
@@ -1627,7 +1695,12 @@ export class WebsocketClient extends BaseWebsocketClient<
   }
 
   /**
-   * Close an active, dedicated, user data stream connection.
+   * Close an active, dedicated, user data stream connection and stop its keepalive
+   * and retry timers. This does not delete the listen key on Binance; it remains
+   * valid until expiry or an explicit REST close request. For Futures, use
+   * USDMClient.closeFuturesUserDataListenKey() or CoinMClient.closeFuturesUserDataListenKey().
+   * Rejects if no matching connection is found. Use the same wsKey and market
+   * (including testnet) as the subscription.
    *
    * @param wsKey - the connection key used to open the connection (excluding any automatic parameters such as the listen key). E.g. 'main' for spot/margin, 'usdm' for futures.
    * @param wsMarket - the product group, recommended if you're subscribed to both spot and margin (since they're on the same wsKey (main)).
