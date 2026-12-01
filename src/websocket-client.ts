@@ -97,6 +97,24 @@ const WS_LOGGER_CATEGORY = { category: 'binance-ws' };
 
 type TopicRequestsPerWsKeyEntry = [WsKey, WsTopicRequest<string>[]];
 
+/**
+ * Params are only optional when the request map allows them to be omitted
+ * (void, never, or a request type whose fields are all optional). Operations
+ * with required fields (e.g. signed requests needing `timestamp`) require them.
+ */
+type WSAPIRequestArgs<TRequestMapParams, TWSParams> = [
+  TRequestMapParams,
+] extends [never]
+  ? [params?: undefined, requestFlags?: WSAPIRequestFlags]
+  : void extends TRequestMapParams
+    ? [
+        params?: TWSParams extends void ? undefined : TWSParams,
+        requestFlags?: WSAPIRequestFlags,
+      ]
+    : Partial<TRequestMapParams> extends TRequestMapParams
+      ? [params?: TWSParams, requestFlags?: WSAPIRequestFlags]
+      : [params: TWSParams, requestFlags?: WSAPIRequestFlags];
+
 export interface WSAPIRequestFlags {
   /** If true, will skip auth requirement for WS API connection */
   authIsOptional?: boolean | undefined;
@@ -415,8 +433,10 @@ export class WebsocketClient extends BaseWebsocketClient<
   >(
     wsKey: TWSKey,
     operation: TWSOperation,
-    params?: TWSParams extends void | never ? undefined : TWSParams,
-    requestFlags?: WSAPIRequestFlags,
+    ...args: WSAPIRequestArgs<
+      WsAPITopicRequestParamMap<TWSKey>[TWSOperation],
+      TWSParams
+    >
   ): Promise<TWSAPIResponse>;
 
   async sendWSAPIRequest<
