@@ -6002,7 +6002,7 @@ export interface SimpleEarnProductListParams {
 
 export interface SimpleEarnFlexibleProduct {
   asset: string;
-  latestAnnualInterestRate: string;
+  latestAnnualPercentageRate: string;
   tierAnnualPercentageRate: Record<string, number>;
   airDropPercentageRate: string;
   canPurchase: boolean;
