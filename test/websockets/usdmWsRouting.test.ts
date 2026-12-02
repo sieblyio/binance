@@ -34,7 +34,7 @@ describe('USD-M websocket routing', () => {
     ).toBe(WS_KEY_MAP.usdmMarket);
     expect(
       getUsdmMarketDataWsKeyForTopic(WS_KEY_MAP.usdm, 'btcusdt@trade'),
-    ).toBe(WS_KEY_MAP.usdmMarket);
+    ).toBe(WS_KEY_MAP.usdmPublic);
   });
 
   it('resolves legacy usdm testnet market data topics to split testnet wsKeys', () => {
