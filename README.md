@@ -397,7 +397,7 @@ See [portfolio-client.ts](./src/portfolio-client.ts) for further information.
 
 ### Edge runtimes / native fetch (optional)
 
-REST clients accept `customFetch`; axios remains the default transport.
+REST clients accept `customFetchFn`; axios remains the default transport.
 
 ```typescript
 import { MainClient } from 'binance';
@@ -405,18 +405,18 @@ import { MainClient } from 'binance';
 const client = new MainClient({
   api_key: process.env.API_KEY,
   api_secret: process.env.API_SECRET,
-  customFetch: fetch,
+  customFetchFn: fetch,
 });
 
 // Cloudflare Workers service binding / egress fetcher:
 const workerClient = new MainClient({
   api_key: env.API_KEY,
   api_secret: env.API_SECRET,
-  customFetch: (url, init) => env.MY_FETCHER.fetch(url, init),
+  customFetchFn: (url, init) => env.MY_FETCHER.fetch(url, init),
 });
 ```
 
-A wrapper can add an AbortSignal or `cache: 'no-store'`. Axios request options, adapters, agents and interceptors are ignored in this mode, except `timeout`, which uses `AbortSignal.timeout()` when available. HTTP errors retain the SDK's parsed error shape; errors thrown by your fetch function pass through unchanged. `CustomFetch`, `CustomFetchRequestInit` and `CustomFetchResponse` are exported structural types. For internally created REST clients, pass `restOptions: { customFetch: fetch }` to `WebsocketClient` or `WebsocketAPIClient`.
+A wrapper can add an AbortSignal or `cache: 'no-store'`. Axios request options, adapters, agents and interceptors are ignored in this mode, except `timeout`, which uses `AbortSignal.timeout()` when available. HTTP errors retain the SDK's parsed error shape; errors thrown by your fetch function pass through unchanged. `CustomFetch`, `CustomFetchRequestInit` and `CustomFetchResponse` are exported structural types. For internally created REST clients, pass `restOptions: { customFetchFn: fetch }` to `WebsocketClient` or `WebsocketAPIClient`.
 
 Runtime transport headers (e.g. User-Agent, Accept-Encoding) can differ between axios and fetch.
 

@@ -1,5 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import axios, { AxiosError, AxiosRequestConfig, Method } from 'axios';
+import axios, {
+  AxiosError,
+  AxiosRequestConfig,
+  AxiosResponse,
+  Method,
+} from 'axios';
 // NOTE: https.Agent is Node.js-only and not available in browser environments
 // Browser builds (via webpack) exclude this module - see webpack.config.js fallback settings
 import https from 'https';
@@ -7,7 +12,8 @@ import https from 'https';
 import { BinanceBaseUrlKey } from '../types/shared';
 import Beautifier from './beautifier';
 import {
-  CustomFetchRequestInit,
+  assertCustomFetchFnParamsSupported,
+  CustomFetchFnResult,
   generateNewOrderId,
   GenericAPIResponse,
   getOrderIdPrefix,
@@ -15,6 +21,7 @@ import {
   getRESTRequestSignature,
   getTestnetBaseUrlKey,
   RestClientOptions,
+  sendCustomFetchFn,
   serialiseParams,
 } from './requestUtils';
 //import { checkWebCryptoAPISupported } from './webCryptoAPI';
@@ -259,8 +266,8 @@ export default abstract class BaseRestClient {
     }
 
     // Validate before signing/serialisation can coerce binary values into strings.
-    if (this.options.customFetch) {
-      this.validateCustomFetchParams(params);
+    if (typeof this.options.customFetchFn === 'function') {
+      assertCustomFetchFnParamsSupported(params);
     }
 
     // Handles serialisation of params into query string (url?key1=value1&key2=value2), handles encoding of values, adds timestamp and signature to request.
@@ -276,7 +283,7 @@ export default abstract class BaseRestClient {
     const baseUrl = baseUrlOverride || this.baseUrl;
 
     const options: AxiosRequestConfig & { url: string; json: boolean } = {
-      ...(this.options.customFetch
+      ...(typeof this.options.customFetchFn === 'function'
         ? {
             timeout: this.globalRequestOptions.timeout,
             headers: this.key ? { 'X-MBX-APIKEY': this.key } : {},
@@ -315,10 +322,43 @@ export default abstract class BaseRestClient {
     //   ),
     // );
 
-    // Fetch/network errors must reach the caller unchanged, outside parseException.
-    const responsePromise = this.options.customFetch
-      ? Promise.resolve(await this.fetchRequest(options))
-      : axios(options);
+    let responsePromise: Promise<AxiosResponse | CustomFetchFnResult>;
+    if (typeof this.options.customFetchFn === 'function') {
+      const fetchFn = this.options.customFetchFn;
+      const headers = { ...options.headers };
+      if (
+        !Object.keys(headers).some(
+          (key) => key.toLowerCase() === 'content-type',
+        )
+      ) {
+        if (options.data !== undefined && typeof options.data !== 'string') {
+          headers['content-type'] = 'application/json';
+        } else if (['POST', 'PUT', 'PATCH'].includes(options.method!)) {
+          headers['content-type'] = 'application/x-www-form-urlencoded';
+        }
+      }
+
+      // Fetch/network errors must reach the caller unchanged, outside parseException.
+      const response = await sendCustomFetchFn(fetchFn, {
+        url: axios.getUri(options),
+        method: options.method,
+        headers,
+        data: options.data,
+        timeout: options.timeout,
+      });
+      if (response.status < 200 || response.status >= 300) {
+        this.parseException(
+          {
+            response,
+            message: `Request failed with status code ${response.status}`,
+          } as AxiosError<{ code: string; msg: string }>,
+          options.url,
+        );
+      }
+      responsePromise = Promise.resolve(response);
+    } else {
+      responsePromise = axios(options);
+    }
     return responsePromise
       .then((response) => {
         this.updateApiLimitState(response.headers);
@@ -345,99 +385,6 @@ export default abstract class BaseRestClient {
         return response;
       })
       .catch((e) => this.parseException(e, options.url));
-  }
-
-  private validateCustomFetchParams(params: any, seen = new Set<object>()) {
-    if (!params || typeof params !== 'object' || seen.has(params)) {
-      return;
-    }
-
-    if (
-      (typeof Buffer !== 'undefined' && Buffer.isBuffer(params)) ||
-      (typeof Blob !== 'undefined' && params instanceof Blob) ||
-      (typeof FormData !== 'undefined' && params instanceof FormData) ||
-      params instanceof ArrayBuffer ||
-      ArrayBuffer.isView(params) ||
-      typeof params.pipe === 'function' ||
-      typeof params.getReader === 'function' ||
-      typeof params[Symbol.asyncIterator] === 'function'
-    ) {
-      throw new Error(
-        'customFetch does not support binary/multipart request bodies; use the default axios transport for this endpoint',
-      );
-    }
-
-    seen.add(params);
-    for (const value of Object.values(params)) {
-      this.validateCustomFetchParams(value, seen);
-    }
-  }
-
-  private async fetchRequest(options: AxiosRequestConfig) {
-    const headers: Record<string, string> = {
-      Accept: 'application/json, text/plain, */*',
-    };
-    for (const [key, value] of Object.entries(options.headers || {})) {
-      if (value !== undefined && value !== null && value !== false) {
-        headers[key] = String(value);
-      }
-    }
-    const body =
-      typeof options.data === 'string'
-        ? options.data
-        : options.data === undefined
-          ? undefined
-          : JSON.stringify(options.data);
-    if (
-      !Object.keys(headers).some((key) => key.toLowerCase() === 'content-type')
-    ) {
-      if (options.data !== undefined && typeof options.data !== 'string') {
-        headers['content-type'] = 'application/json';
-      } else if (['POST', 'PUT', 'PATCH'].includes(options.method!)) {
-        headers['content-type'] = 'application/x-www-form-urlencoded';
-      }
-    }
-    const init: CustomFetchRequestInit = {
-      method: options.method!,
-      headers,
-      ...(body === undefined ? {} : { body }),
-    };
-    if (
-      options.timeout &&
-      typeof AbortSignal !== 'undefined' &&
-      typeof AbortSignal.timeout === 'function'
-    ) {
-      init.signal = AbortSignal.timeout(options.timeout);
-    }
-    const fetchFn = this.options.customFetch!;
-    const res = await fetchFn(axios.getUri(options), init);
-    const text = await res.text();
-    let data: any = text;
-    try {
-      data = JSON.parse(text);
-    } catch {
-      // Match axios: non-JSON responses remain strings.
-    }
-    const responseHeaders: Record<string, string> = {};
-    res.headers.forEach((value, key) => {
-      responseHeaders[key.toLowerCase()] = value;
-    });
-    const response = {
-      data,
-      status: res.status,
-      statusText: res.statusText,
-      headers: responseHeaders,
-    };
-    if (res.status < 200 || res.status >= 300) {
-      this.parseException(
-        {
-          response,
-          message: `Request failed with status code ${res.status}`,
-        } as AxiosError<{ code: string; msg: string }>,
-        options.url!,
-      );
-    }
-    return response;
   }
 
   /**
