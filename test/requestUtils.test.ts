@@ -39,7 +39,7 @@ describe('requestUtils', () => {
       validateWSAPINewClientOID(request, WS_KEY_MAP.usdmWSAPI);
 
       expect(request.params.clientAlgoId).toMatch(
-        new RegExp(`^x-${getOrderIdPrefix('usdm', 'v1')}`),
+        new RegExp(`^x-${getOrderIdPrefix('usdm', 'v3')}`),
       );
       expect(request.params.newClientOrderId).toBeUndefined();
     });

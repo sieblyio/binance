@@ -171,7 +171,7 @@ export default abstract class BaseRestClient {
    * @returns The prefix that should be used when any custom order ID is included with an order (e.g. `newClientOrderId`). The prefix will always be 10 characters long.
    */
   public getOrderIdPrefix(): string {
-    return `x-${getOrderIdPrefix(this.getBaseUrlKey(), 'v1')}`;
+    return `x-${getOrderIdPrefix(this.getBaseUrlKey(), 'v3')}`;
   }
 
   /**

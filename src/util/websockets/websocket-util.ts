@@ -760,7 +760,7 @@ export function getNormalisedTopicRequests(
  *
  * All other public topics revert to the market endpoint.
  */
-const USDM_PUBLIC_MARKET_DATA_STREAMS = ['bookTicker', 'depth'];
+const USDM_PUBLIC_MARKET_DATA_STREAMS = ['bookTicker', 'depth', 'trade'];
 
 /**
  * USD-M Futures retired the legacy combined market data endpoint on 2026-04-23.

@@ -5105,7 +5105,7 @@ export class MainClient extends BaseRestClient {
     }
 
     const expectedOrderIdPrefix1 = `x-${getOrderIdPrefix(apiCategory, 'v1')}`;
-    const expectedOrderIdPrefix2 = `x-${getOrderIdPrefix(apiCategory, 'v2')}`;
+    const expectedOrderIdPrefix2 = `x-${getOrderIdPrefix(apiCategory, 'v3')}`;
     if (
       !params[orderIdProperty].startsWith(expectedOrderIdPrefix1) &&
       !params[orderIdProperty].startsWith(expectedOrderIdPrefix2)

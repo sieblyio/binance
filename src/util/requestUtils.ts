@@ -136,7 +136,7 @@ export type GenericAPIResponse<T = any> = Promise<T>;
 
 export function getOrderIdPrefix(
   network: BinanceBaseUrlKey,
-  prefixVersion: 'v1' | 'v2',
+  prefixVersion: 'v1' | 'v3',
 ): string {
   switch (network) {
     case 'spot':
@@ -144,28 +144,26 @@ export function getOrderIdPrefix(
     case 'spot2':
     case 'spot3':
     case 'spot4':
-      return prefixVersion === 'v2' ? 'QJ6WSMZX' : 'U5D79M5B';
-
+      return prefixVersion === 'v1' ? 'U5D79M5B' : 'C5MUFJUJ';
     case 'usdm':
     case 'usdmtest':
     case 'coinm':
     case 'coinmtest':
     case 'papi':
-      return prefixVersion === 'v2' ? 'r1wQQsTn' : '15PC4ZJy';
-
+      return prefixVersion === 'v1' ? '15PC4ZJy' : 'AmC1cKnh';
     case 'voptions':
     case 'voptionstest':
       return '';
 
     default:
-      // throwUnhandledSwitch(network, `"${network}" unhandled`);
-      return prefixVersion === 'v2' ? 'QJ6WSMZX' : 'U5D79M5B';
+      return prefixVersion === 'v1' ? 'U5D79M5B' : 'C5MUFJUJ';
+    // throwUnhandledSwitch(network, `"${network}" unhandled`);
   }
 }
 
 export function generateNewOrderId(network: BinanceBaseUrlKey): string {
   const id = nanoid(22); // must pass ^[\.A-Z\:/a-z0-9_-]{1,32}$ with prefix
-  const prefixedId = 'x-' + getOrderIdPrefix(network, 'v1') + id;
+  const prefixedId = 'x-' + getOrderIdPrefix(network, 'v3') + id;
 
   return prefixedId;
 }
@@ -339,7 +337,7 @@ export function validateWSAPINewClientOID(
     }
 
     const expectedOrderIdPrefix1 = `x-${getOrderIdPrefix(baseUrlKey, 'v1')}`;
-    const expectedOrderIdPrefix2 = `x-${getOrderIdPrefix(baseUrlKey, 'v2')}`;
+    const expectedOrderIdPrefix2 = `x-${getOrderIdPrefix(baseUrlKey, 'v3')}`;
     if (
       !request.params[orderIdProperty].startsWith(expectedOrderIdPrefix1) &&
       !request.params[orderIdProperty].startsWith(expectedOrderIdPrefix2)
