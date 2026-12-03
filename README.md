@@ -659,8 +659,6 @@ The WebSocket API is also available in a promise-wrapped REST-like format. Eithe
 
 It provides one function per endpoint, feels like a REST API and will automatically route your request via an automatically persisted, authenticated and health-checked WebSocket API connection.
 
-Known limitation (automation-tracker #60): if an automatic Ed25519 `session.logon` is rejected, the SDK emits `exception`, but requests awaiting authentication can remain pending. A reconnect is not a reliable recovery. Monitor `exception` and apply an application-level timeout; a timeout alone does not cancel the underlying request. Correct the credentials or IP restrictions and recreate the client before retrying. The fix is deferred because authentication is awaited by the shared socket-open callback, which currently has no rejection handler; rejecting its shared promise directly can cause an unhandled rejection.
-
 Below is an example showing how easy it is to use the WebSocket API without any concern for the complexity of managing WebSockets.
 
 ```typescript
