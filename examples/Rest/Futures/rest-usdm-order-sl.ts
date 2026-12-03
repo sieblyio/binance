@@ -69,7 +69,7 @@ async function start() {
           Number(position.markPrice) * triggerPriceMultiplier
         ).toFixed(3),
         workingType: 'MARK_PRICE',
-        priceProtect: 'TRUE',
+        priceProtect: 'true',
       };
 
       if (appOwnedStops.length > 1) {
