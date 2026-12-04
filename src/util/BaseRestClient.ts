@@ -1,5 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import axios, { AxiosError, AxiosRequestConfig, Method } from 'axios';
+import axios, {
+  AxiosError,
+  AxiosRequestConfig,
+  AxiosResponse,
+  Method,
+} from 'axios';
 // NOTE: https.Agent is Node.js-only and not available in browser environments
 // Browser builds (via webpack) exclude this module - see webpack.config.js fallback settings
 import https from 'https';
@@ -7,6 +12,8 @@ import https from 'https';
 import { BinanceBaseUrlKey } from '../types/shared';
 import Beautifier from './beautifier';
 import {
+  assertCustomFetchFnParamsSupported,
+  CustomFetchFnResult,
   generateNewOrderId,
   GenericAPIResponse,
   getOrderIdPrefix,
@@ -14,6 +21,7 @@ import {
   getRESTRequestSignature,
   getTestnetBaseUrlKey,
   RestClientOptions,
+  sendCustomFetchFn,
   serialiseParams,
 } from './requestUtils';
 //import { checkWebCryptoAPISupported } from './webCryptoAPI';
@@ -257,6 +265,11 @@ export default abstract class BaseRestClient {
       );
     }
 
+    // Validate before signing/serialisation can coerce binary values into strings.
+    if (typeof this.options.customFetchFn === 'function') {
+      assertCustomFetchFnParamsSupported(params);
+    }
+
     // Handles serialisation of params into query string (url?key1=value1&key2=value2), handles encoding of values, adds timestamp and signature to request.
     const { serialisedParams, signature, requestBody } =
       await getRESTRequestSignature(
@@ -269,8 +282,13 @@ export default abstract class BaseRestClient {
 
     const baseUrl = baseUrlOverride || this.baseUrl;
 
-    const options = {
-      ...this.globalRequestOptions,
+    const options: AxiosRequestConfig & { url: string; json: boolean } = {
+      ...(typeof this.options.customFetchFn === 'function'
+        ? {
+            timeout: this.globalRequestOptions.timeout,
+            headers: this.key ? { 'X-MBX-APIKEY': this.key } : {},
+          }
+        : this.globalRequestOptions),
       url: [baseUrl, endpoint].join('/'),
       method: method,
       json: true,
@@ -304,7 +322,44 @@ export default abstract class BaseRestClient {
     //   ),
     // );
 
-    return axios(options)
+    let responsePromise: Promise<AxiosResponse | CustomFetchFnResult>;
+    if (typeof this.options.customFetchFn === 'function') {
+      const fetchFn = this.options.customFetchFn;
+      const headers = { ...options.headers };
+      if (
+        !Object.keys(headers).some(
+          (key) => key.toLowerCase() === 'content-type',
+        )
+      ) {
+        if (options.data !== undefined && typeof options.data !== 'string') {
+          headers['content-type'] = 'application/json';
+        } else if (['POST', 'PUT', 'PATCH'].includes(options.method!)) {
+          headers['content-type'] = 'application/x-www-form-urlencoded';
+        }
+      }
+
+      // Fetch/network errors must reach the caller unchanged, outside parseException.
+      const response = await sendCustomFetchFn(fetchFn, {
+        url: axios.getUri(options),
+        method: options.method,
+        headers,
+        data: options.data,
+        timeout: options.timeout,
+      });
+      if (response.status < 200 || response.status >= 300) {
+        this.parseException(
+          {
+            response,
+            message: `Request failed with status code ${response.status}`,
+          } as AxiosError<{ code: string; msg: string }>,
+          options.url,
+        );
+      }
+      responsePromise = Promise.resolve(response);
+    } else {
+      responsePromise = axios(options);
+    }
+    return responsePromise
       .then((response) => {
         this.updateApiLimitState(response.headers);
         if (response.status == 200) {
@@ -355,8 +410,18 @@ export default abstract class BaseRestClient {
         throw message;
       }
 
+      // Preserve non-Axios values thrown by response processing.
+      if (!axios.isAxiosError(e)) {
+        throw e;
+      }
+
       // request made but no response received
-      throw e;
+      throw Object.assign(new Error(e.message), {
+        code: e.code,
+        name: e.name,
+        stack: e.stack,
+        requestOptions: this.getDiagnosticRequestOptions(),
+      });
     }
 
     // The request was made and the server responded with a status code
@@ -367,12 +432,30 @@ export default abstract class BaseRestClient {
       body: response.data,
       headers: response.headers,
       requestUrl: url,
-      requestBody: request.body,
+      requestBody: request?.body,
       requestOptions: {
         ...this.options,
         api_key: undefined,
         api_secret: undefined,
       },
+    };
+  }
+
+  private getDiagnosticRequestOptions() {
+    // Only include known diagnostic settings. Credentials, custom signers,
+    // URLs (which may contain credentials), and unknown options must not leak.
+    return {
+      testnet: this.options.testnet,
+      demoTrading: this.options.demoTrading,
+      recvWindow: this.options.recvWindow,
+      disableTimeSync: this.options.disableTimeSync,
+      keepAlive: this.options.keepAlive,
+      keepAliveMsecs: this.options.keepAliveMsecs,
+      syncIntervalMs: this.options.syncIntervalMs,
+      strictParamValidation: this.options.strictParamValidation,
+      parseExceptions: this.options.parseExceptions,
+      beautifyResponses: this.options.beautifyResponses,
+      filterUndefinedParams: this.options.filterUndefinedParams,
     };
   }
 

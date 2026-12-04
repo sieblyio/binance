@@ -2,9 +2,16 @@ import WebSocket from 'isomorphic-ws';
 
 import { KlineInterval } from './types/shared';
 import {
+  MarginListenTokenParams,
+  MarginListenTokenResponse,
+} from './types/spot';
+import {
   Exact,
+  WSAPIMarginUserDataSubscription,
   WsAPIOperationResponseMap,
+  WSAPIResponse,
   WsAPITopicRequestParamMap,
+  WSAPIUserDataUnsubscribeRequest,
   WsAPIWsKeyTopicMap,
   WsOperation,
   WsRequestOperationBinance,
@@ -50,6 +57,7 @@ import {
   isPrivateWsTopic,
   isWSPingFrameAvailable,
   isWSPongFrameAvailable,
+  MarginUserDataWsKey,
   MiscUserDataConnectionState,
   parseEventTypeFromMessage,
   parseRawWsMessage,
@@ -63,9 +71,49 @@ import {
 } from './util/websockets/websocket-util';
 import { WSConnectedResult } from './util/websockets/WsStore.types';
 
+export interface MarginUserDataStreamOptions {
+  /** Automatically replace the listen token before expiry. Default: true. */
+  keepRefreshed?: boolean;
+  /** Defaults to marginUserData. Margin listen-token streams are production-only. */
+  wsKey?: MarginUserDataWsKey;
+  /** Restore subscriptions after a dropped connection. Default: true. */
+  resubscribeAfterReconnect?: boolean;
+  /** Delay reconnect subscriptions and failed refresh retries. Default: 500ms. */
+  resubscribeDelayMs?: number;
+}
+
+interface MarginTokenSubscriptionState {
+  params: MarginListenTokenParams;
+  wsKey: MarginUserDataWsKey;
+  subscriptionId?: number;
+  marginListenTokenRenewalTimer?: ReturnType<typeof setTimeout>;
+  pending?: Promise<WSAPIResponse<WSAPIMarginUserDataSubscription>>;
+  keepRefreshed: boolean;
+  resubscribeAfterReconnect: boolean;
+  resubscribeDelayMs: number;
+}
+
 const WS_LOGGER_CATEGORY = { category: 'binance-ws' };
 
 type TopicRequestsPerWsKeyEntry = [WsKey, WsTopicRequest<string>[]];
+
+/**
+ * Params are only optional when the request map allows them to be omitted
+ * (void, never, or a request type whose fields are all optional). Operations
+ * with required fields (e.g. signed requests needing `timestamp`) require them.
+ */
+type WSAPIRequestArgs<TRequestMapParams, TWSParams> = [
+  TRequestMapParams,
+] extends [never]
+  ? [params?: undefined, requestFlags?: WSAPIRequestFlags]
+  : void extends TRequestMapParams
+    ? [
+        params?: TWSParams extends void ? undefined : TWSParams,
+        requestFlags?: WSAPIRequestFlags,
+      ]
+    : Partial<TRequestMapParams> extends TRequestMapParams
+      ? [params?: TWSParams, requestFlags?: WSAPIRequestFlags]
+      : [params: TWSParams, requestFlags?: WSAPIRequestFlags];
 
 export interface WSAPIRequestFlags {
   /** If true, will skip auth requirement for WS API connection */
@@ -82,12 +130,14 @@ export interface WSAPIRequestFlags {
  * clean out the old dead connection, respawn a fresh one and resubscribe to all the requested topics.
  *
  * If any connection is reconnected, the WS client will:
- * - Emit the "reconnecting" event when the process begins.
+ * - Emit "reconnecting" for socket drops and listenKeyExpired. Keepalive failure
+ *   respawns may emit "close" instead; the preceding event depends on the cause.
  * - Emit the "reconnected" event, when the process has completed. When this event arrives, it is often a
  * good time to execute any synchorisation workflow (e.g. via the REST API) if any information was missed
  * while disconnected.
  *
  * User data streams will use a dedicated connection per stream for increased resilience.
+ * After a successful respawn, "reconnected" is the reliable signal to reconcile state.
  */
 
 export class WebsocketClient extends BaseWebsocketClient<
@@ -102,11 +152,35 @@ export class WebsocketClient extends BaseWebsocketClient<
 
   private userDataStreamManager: UserDataStreamManager;
 
+  private marginTokenSubscriptions = new Map<
+    string,
+    MarginTokenSubscriptionState
+  >();
+
   private respawnTimeoutCache: Record<string, ReturnType<typeof setTimeout>> =
     {};
 
   constructor(options?: WSClientConfigurableOptions, logger?: DefaultLogger) {
     super(options, logger);
+    this.on('reconnecting', ({ wsKey }) => {
+      for (const state of this.marginTokenSubscriptions.values()) {
+        if (state.wsKey === wsKey) {
+          clearTimeout(state.marginListenTokenRenewalTimer);
+          state.subscriptionId = undefined;
+        }
+      }
+    });
+    this.on('reconnected', ({ wsKey }) => {
+      for (const [scope, state] of this.marginTokenSubscriptions) {
+        if (state.wsKey === wsKey && state.resubscribeAfterReconnect) {
+          this.scheduleMarginTokenSubscription(
+            scope,
+            state,
+            state.resubscribeDelayMs,
+          );
+        }
+      }
+    });
 
     if (options?.beautifyWarnIfMissing) {
       this.beautifier.setWarnIfMissing(options.beautifyWarnIfMissing);
@@ -156,6 +230,16 @@ export class WebsocketClient extends BaseWebsocketClient<
         throwOnError?: boolean,
       ) => this.connect(wsKey, customUrl, throwOnError),
     });
+  }
+
+  public close(wsKey: WsKey, force?: boolean): void {
+    for (const [scope, state] of this.marginTokenSubscriptions) {
+      if (state.wsKey === wsKey) {
+        clearTimeout(state.marginListenTokenRenewalTimer);
+        this.marginTokenSubscriptions.delete(scope);
+      }
+    }
+    super.close(wsKey, force);
   }
 
   protected onWsCloseCleanup(wsKey: WsKey): void {
@@ -349,8 +433,10 @@ export class WebsocketClient extends BaseWebsocketClient<
   >(
     wsKey: TWSKey,
     operation: TWSOperation,
-    params?: TWSParams extends void | never ? undefined : TWSParams,
-    requestFlags?: WSAPIRequestFlags,
+    ...args: WSAPIRequestArgs<
+      WsAPITopicRequestParamMap<TWSKey>[TWSOperation],
+      TWSParams
+    >
   ): Promise<TWSAPIResponse>;
 
   async sendWSAPIRequest<
@@ -391,6 +477,7 @@ export class WebsocketClient extends BaseWebsocketClient<
       await this.assertIsAuthenticated(resolvedWsKey);
       // this.logger.trace('sendWSAPIRequest(): assertIsAuthenticated(${wsKey}) ok');
     }
+    const requestSocket = this.getWsStore().getWs(resolvedWsKey);
     const timestampAfterAuth = Date.now();
 
     const request: WsRequestOperationBinance<string> = {
@@ -424,6 +511,15 @@ export class WebsocketClient extends BaseWebsocketClient<
 
     // Sign, if needed
     const signedEvent = await this.signWSAPIRequest(request, requestFlags);
+
+    if (
+      !this.isConnected(resolvedWsKey) ||
+      this.getWsStore().getWs(resolvedWsKey) !== requestSocket
+    ) {
+      throw new Error(
+        `WS connection to "${resolvedWsKey}" closed while preparing request`,
+      );
+    }
 
     // Store deferred promise, resolved within the "resolveEmittableEvents" method while parsing incoming events
     const promiseRef = getPromiseRefForWSAPIRequest(resolvedWsKey, signedEvent);
@@ -464,7 +560,20 @@ export class WebsocketClient extends BaseWebsocketClient<
 
     // Send event.
     const throwExceptions = true;
-    this.tryWsSend(resolvedWsKey, JSON.stringify(signedEvent), throwExceptions);
+    try {
+      this.tryWsSend(
+        resolvedWsKey,
+        JSON.stringify(signedEvent),
+        throwExceptions,
+      );
+    } catch (error) {
+      this.getWsStore().rejectDeferredPromise(
+        resolvedWsKey,
+        promiseRef,
+        error,
+        true,
+      );
+    }
 
     this.logger.trace(
       `sendWSAPIRequest(): sent "${operation}" event with promiseRef(${promiseRef})`,
@@ -895,9 +1004,22 @@ export class WebsocketClient extends BaseWebsocketClient<
       appendEventIfMissing(eventData, wsKey, eventType);
 
       const legacyContext = getLegacyWsKeyContext(wsKey);
-      const wsMarket = legacyContext
+      let wsMarket = legacyContext
         ? legacyContext.market
         : resolveUserDataMarketForWsKey(wsKey);
+
+      for (const [scope, state] of this.marginTokenSubscriptions) {
+        if (
+          state.wsKey === wsKey &&
+          state.subscriptionId !== undefined &&
+          state.subscriptionId === parsedEvent.subscriptionId
+        ) {
+          wsMarket = state.params.isIsolated ? 'isolatedMargin' : 'crossMargin';
+          if (eventType === 'eventStreamTerminated' && state.keepRefreshed) {
+            this.scheduleMarginTokenSubscription(scope, state, 0);
+          }
+        }
+      }
 
       // This attaches `wsMarket` and `streamName` to incoming events
       // If the event is an array, it's attached to each element in the array
@@ -1005,6 +1127,9 @@ export class WebsocketClient extends BaseWebsocketClient<
 
         // WS API Exception
         if (isError) {
+          if (this.authenticationRequestIds.get(wsKey) === parsedEventId) {
+            this.rejectAuthentication(wsKey, parsedEvent);
+          }
           try {
             this.getWsStore().rejectDeferredPromise(
               wsKey,
@@ -1229,6 +1354,10 @@ export class WebsocketClient extends BaseWebsocketClient<
   /**
    * Subscribe to a spot user data stream. Use REST client to generate and persist listen key.
    * Supports spot, margin & isolated margin listen keys.
+   * @deprecated Retired by Binance on 2026-02-20. Use
+   * WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI) and
+   * unsubscribeUserDataStream(WS_KEY_MAP.mainWSAPI) instead; no listen-key keepalive is
+   * needed.
    */
   public async subscribeSpotUserDataStreamWithListenKey(
     wsKey: WsKey,
@@ -1249,6 +1378,10 @@ export class WebsocketClient extends BaseWebsocketClient<
    * Subscribe to spot user data stream - listen key is automatically generated. Calling multiple times only opens one connection.
    *
    * Note: the wsKey parameter is optional, but can be used to connect to other environments for this product group (e.g. port 9443 (main) vs 443 (main2))
+   * @deprecated Retired by Binance on 2026-02-20. Use
+   * WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI) and
+   * unsubscribeUserDataStream(WS_KEY_MAP.mainWSAPI) instead; no listen-key keepalive is
+   * needed.
    */
   public async subscribeSpotUserDataStream(
     wsKey: WsKey = 'main',
@@ -1290,18 +1423,174 @@ export class WebsocketClient extends BaseWebsocketClient<
     }
   }
 
+  /**
+   * @deprecated Retired by Binance on 2026-02-20. Use
+   * WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI) and
+   * unsubscribeUserDataStream(WS_KEY_MAP.mainWSAPI) instead; no listen-key keepalive is
+   * needed.
+   */
   public unsubscribeSpotUserDataStream(wsKey: WsKey = 'main'): Promise<void> {
     return this.closeUserDataStream(wsKey, 'spot');
   }
 
-  public async fetchMarginListenToken(params?: {
-    symbol?: string;
-    isIsolated?: boolean;
-    validity?: number;
-  }): Promise<{
-    token: string;
-    expirationTime: number;
-  }> {
+  /**
+   * Subscribe to Margin user data using a listen token, without session.logon.
+   * Cross margin is the default; isolated margin requires isIsolated and symbol.
+   * Each scope is renewed by creating a new token and resubscribing before expiry.
+   * Use unsubscribeMarginUserDataStreamWithToken() to stop a scope.
+   * https://developers.binance.com/en/docs/products/margin-trading/listen-token-data-stream
+   */
+  public async subscribeMarginUserDataStreamWithToken(
+    params: MarginListenTokenParams = {},
+    options: MarginUserDataStreamOptions = {},
+  ): Promise<WSAPIResponse<WSAPIMarginUserDataSubscription>> {
+    const wsKey = options.wsKey || WS_KEY_MAP.marginUserData;
+    if (this.options.testnet) {
+      getTestnetWsKey(wsKey);
+    }
+    const scope = `${wsKey}:${params.isIsolated ? params.symbol : ''}`;
+    const existing = this.marginTokenSubscriptions.get(scope);
+    if (existing?.pending) {
+      return existing.pending;
+    }
+    this.getWsStore().get(wsKey, true);
+    const state = existing || {
+      params: { ...params },
+      wsKey,
+      keepRefreshed: options.keepRefreshed ?? true,
+      resubscribeAfterReconnect: options.resubscribeAfterReconnect ?? true,
+      resubscribeDelayMs: options.resubscribeDelayMs ?? 500,
+    };
+    this.marginTokenSubscriptions.set(scope, state);
+    const pending = this.openMarginTokenSubscription(scope, state);
+    state.pending = pending;
+    try {
+      return await pending;
+    } catch (error) {
+      if (!existing && this.marginTokenSubscriptions.get(scope) === state) {
+        this.marginTokenSubscriptions.delete(scope);
+      }
+      throw error;
+    } finally {
+      state.pending = undefined;
+    }
+  }
+
+  private async openMarginTokenSubscription(
+    scope: string,
+    state: MarginTokenSubscriptionState,
+  ): Promise<WSAPIResponse<WSAPIMarginUserDataSubscription>> {
+    const { token, expirationTime } = await this.fetchMarginListenToken(
+      state.params,
+    );
+    if (this.marginTokenSubscriptions.get(scope) !== state) {
+      throw new Error('Margin user data subscription was cancelled');
+    }
+    const response = await this.sendWSAPIRequest(
+      state.wsKey,
+      'userDataStream.subscribe.listenToken',
+      { listenToken: token },
+      { authIsOptional: true },
+    );
+    if (this.marginTokenSubscriptions.get(scope) !== state) {
+      if (this.isConnected(state.wsKey)) {
+        await this.sendWSAPIRequest(
+          state.wsKey,
+          'userDataStream.unsubscribe',
+          { subscriptionId: response.result.subscriptionId },
+          { authIsOptional: true },
+        );
+      }
+      throw new Error('Margin user data subscription was cancelled');
+    }
+    state.subscriptionId = response.result.subscriptionId;
+    if (state.keepRefreshed) {
+      const remaining = expirationTime - Date.now();
+      this.scheduleMarginTokenSubscription(
+        scope,
+        state,
+        Math.max(1, remaining - Math.min(30000, remaining / 2)),
+      );
+    }
+    return response;
+  }
+
+  private scheduleMarginTokenSubscription(
+    scope: string,
+    state: MarginTokenSubscriptionState,
+    delay: number,
+  ): void {
+    clearTimeout(state.marginListenTokenRenewalTimer);
+    state.marginListenTokenRenewalTimer = setTimeout(() => {
+      if (this.marginTokenSubscriptions.get(scope) !== state) {
+        return;
+      }
+      void this.subscribeMarginUserDataStreamWithToken(
+        state.params,
+        state,
+      ).catch((error) => {
+        this.emit('exception', { wsKey: state.wsKey, error });
+        if (this.marginTokenSubscriptions.get(scope) === state) {
+          this.scheduleMarginTokenSubscription(
+            scope,
+            state,
+            state.resubscribeDelayMs,
+          );
+        }
+      });
+    }, delay);
+  }
+
+  /** Stop renewal and unsubscribe only this cross or isolated Margin scope. */
+  public async unsubscribeMarginUserDataStreamWithToken(
+    params: MarginListenTokenParams = {},
+    wsKey: MarginUserDataWsKey = WS_KEY_MAP.marginUserData,
+  ): Promise<WSAPIResponse<object> | undefined> {
+    const scope = `${wsKey}:${params.isIsolated ? params.symbol : ''}`;
+    const state = this.marginTokenSubscriptions.get(scope);
+    if (!state) {
+      return;
+    }
+    this.marginTokenSubscriptions.delete(scope);
+    clearTimeout(state.marginListenTokenRenewalTimer);
+    if (state.subscriptionId !== undefined && this.isConnected(state.wsKey)) {
+      return this.sendWSAPIRequest(
+        state.wsKey,
+        'userDataStream.unsubscribe',
+        { subscriptionId: state.subscriptionId },
+        { authIsOptional: true },
+      );
+    }
+  }
+
+  /** Stop all Margin token subscriptions, or just the given subscription ID. */
+  public async unsubscribeMarginUserDataStreamsWithToken(
+    params?: WSAPIUserDataUnsubscribeRequest,
+    wsKey: MarginUserDataWsKey = WS_KEY_MAP.marginUserData,
+  ): Promise<WSAPIResponse<object> | undefined> {
+    for (const [scope, state] of this.marginTokenSubscriptions) {
+      if (
+        state.wsKey === wsKey &&
+        (params?.subscriptionId === undefined ||
+          params.subscriptionId === state.subscriptionId)
+      ) {
+        clearTimeout(state.marginListenTokenRenewalTimer);
+        this.marginTokenSubscriptions.delete(scope);
+      }
+    }
+    if (this.isConnected(wsKey)) {
+      return this.sendWSAPIRequest(
+        wsKey,
+        'userDataStream.unsubscribe',
+        params,
+        { authIsOptional: true },
+      );
+    }
+  }
+
+  public async fetchMarginListenToken(
+    params?: MarginListenTokenParams,
+  ): Promise<MarginListenTokenResponse> {
     try {
       const { token, expirationTime } = await this.restClientCache
         .getSpotRestClient(
@@ -1324,6 +1613,10 @@ export class WebsocketClient extends BaseWebsocketClient<
    * Subscribe to margin user data stream - listen key is automatically generated. Calling multiple times only opens one connection.
    *
    * Note: the wsKey parameter is optional, but can be used to connect to other environments for this product group (e.g. port 9443 (main) vs 443 (main2))
+   * @deprecated Retired v1 listen-key stream. Use MainClient.getMarginUserDataListenKeyV2()
+   * with the v2 stream, or
+   * WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.marginUserData) for accounts
+   * eligible for listen tokens. See the README migration notes.
    */
   public async subscribeCrossMarginUserDataStream(
     wsKey: WsKey = 'main',
@@ -1361,6 +1654,12 @@ export class WebsocketClient extends BaseWebsocketClient<
     }
   }
 
+  /**
+   * @deprecated Retired v1 listen-key stream. Use MainClient.getMarginUserDataListenKeyV2()
+   * with the v2 stream, or
+   * WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.marginUserData) for accounts
+   * eligible for listen tokens. See the README migration notes.
+   */
   public unsubscribeCrossMarginUserDataStream(
     wsKey: WsKey = 'main',
   ): Promise<void> {
@@ -1371,6 +1670,10 @@ export class WebsocketClient extends BaseWebsocketClient<
    * Subscribe to isolated margin user data stream - listen key is automatically generated. Calling multiple times only opens one connection.
    *
    * Note: the wsKey parameter is optional, but can be used to connect to other environments for this product group (e.g. port 9443 (main) vs 443 (main2))
+   * @deprecated Retired v1 isolated stream. Use MainClient.getMarginUserDataListenKeyV2()
+   * (includes isolated events), or fetchMarginListenToken({ isIsolated: true, symbol }) with
+   * userDataStream.subscribe.listenToken for eligible accounts. See the README migration
+   * notes.
    */
   public async subscribeIsolatedMarginUserDataStream(
     symbol: string,
@@ -1413,6 +1716,12 @@ export class WebsocketClient extends BaseWebsocketClient<
     }
   }
 
+  /**
+   * @deprecated Retired v1 isolated stream. Use MainClient.getMarginUserDataListenKeyV2()
+   * (includes isolated events), or fetchMarginListenToken({ isIsolated: true, symbol }) with
+   * userDataStream.subscribe.listenToken for eligible accounts. See the README migration
+   * notes.
+   */
   public unsubscribeIsolatedMarginUserDataStream(
     symbol: string,
     wsKey: WsKey = 'main',
@@ -1475,6 +1784,13 @@ export class WebsocketClient extends BaseWebsocketClient<
 
   /**
    * Subscribe to USD-M Futures user data stream - listen key is automatically generated. Calling multiple times only opens one connection.
+   * Each call requests a listen key from REST. If Binance returns the same active key,
+   * the existing socket is reused, but the shared connection layer logs an error
+   * ("Refused to connect to ws with existing active connection").
+   *
+   * Resolves undefined if the listen key request fails, logging and emitting the
+   * error on "exception". The initial subscription is not retried automatically;
+   * only subsequent respawns are retried. Socket connection failures can reject.
    *
    * Note: the wsKey parameter is optional, but can be used to connect to other environments for this product group.
    */
@@ -1523,14 +1839,33 @@ export class WebsocketClient extends BaseWebsocketClient<
     }
   }
 
+  /**
+   * Closes the socket and stops keepalive/retry timers. Does not delete the listen
+   * key on Binance; use USDMClient.closeFuturesUserDataListenKey() to invalidate it.
+   * Pass the same wsKey used to subscribe, including explicit testnet keys.
+   */
   public unsubscribeUsdFuturesUserDataStream(
     wsKey: WsKey = WS_KEY_MAP.usdmPrivate,
   ): Promise<void> {
-    return this.closeUserDataStream(wsKey, 'usdm');
+    const resolvedWsKey =
+      wsKey === WS_KEY_MAP.usdm ? WS_KEY_MAP.usdmPrivate : wsKey;
+    const market =
+      resolvedWsKey === WS_KEY_MAP.usdmTestnet ||
+      resolvedWsKey === WS_KEY_MAP.usdmTestnetPrivate
+        ? 'usdmTestnet'
+        : 'usdm';
+    return this.closeUserDataStream(resolvedWsKey, market);
   }
 
   /**
    * Subscribe to COIN-M Futures user data stream - listen key is automatically generated. Calling multiple times only opens one connection.
+   * Each call requests a listen key from REST. If Binance returns the same active key,
+   * the existing socket is reused, but the shared connection layer logs an error
+   * ("Refused to connect to ws with existing active connection").
+   *
+   * Resolves undefined if the listen key request fails, logging and emitting the
+   * error on "exception". The initial subscription is not retried automatically;
+   * only subsequent respawns are retried. Socket connection failures can reject.
    *
    * Note: the wsKey parameter is optional, but can be used to connect to other environments for this product group.
    */
@@ -1572,10 +1907,16 @@ export class WebsocketClient extends BaseWebsocketClient<
     }
   }
 
+  /**
+   * Closes the socket and stops keepalive/retry timers. Does not delete the listen
+   * key on Binance; use CoinMClient.closeFuturesUserDataListenKey() to invalidate it.
+   * Pass the same wsKey used to subscribe, including explicit testnet keys.
+   */
   public unsubscribeCoinFuturesUserDataStream(
     wsKey: WsKey = 'coinm',
   ): Promise<void> {
-    return this.closeUserDataStream(wsKey, 'coinm');
+    const market = wsKey === WS_KEY_MAP.coinmTestnet ? 'coinmTestnet' : 'coinm';
+    return this.closeUserDataStream(wsKey, market);
   }
 
   /**
@@ -1627,7 +1968,12 @@ export class WebsocketClient extends BaseWebsocketClient<
   }
 
   /**
-   * Close an active, dedicated, user data stream connection.
+   * Close an active, dedicated, user data stream connection and stop its keepalive
+   * and retry timers. This does not delete the listen key on Binance; it remains
+   * valid until expiry or an explicit REST close request. For Futures, use
+   * USDMClient.closeFuturesUserDataListenKey() or CoinMClient.closeFuturesUserDataListenKey().
+   * Rejects if no matching connection is found. Use the same wsKey and market
+   * (including testnet) as the subscription.
    *
    * @param wsKey - the connection key used to open the connection (excluding any automatic parameters such as the listen key). E.g. 'main' for spot/margin, 'usdm' for futures.
    * @param wsMarket - the product group, recommended if you're subscribed to both spot and margin (since they're on the same wsKey (main)).

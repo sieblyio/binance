@@ -1,6 +1,8 @@
 import { AxiosRequestConfig } from 'axios';
 
 import {
+  CancelAllPortfolioCMAlgoOpenOrdersReq,
+  CancelPortfolioCMAlgoOrderReq,
   CancelPortfolioCMConditionalOrderReq,
   CancelPortfolioCMOrderReq,
   CancelPortfolioMarginOCOReq,
@@ -8,13 +10,18 @@ import {
   CancelPortfolioUMAlgoOrderReq,
   CancelPortfolioUMConditionalOrderReq,
   CancelPortfolioUMOrderReq,
+  DownloadIdResponse,
   DownloadLinkResponse,
   GetMarginInterestHistoryReq,
   GetMarginLoanRecordsReq,
   GetMarginRepayRecordsReq,
+  GetPortfolioCMDownloadLinkReq,
+  GetPortfolioCMHistoryDownloadIdReq,
   GetPortfolioInterestHistoryReq,
   ModifyPortfolioCMOrderReq,
   ModifyPortfolioUMOrderReq,
+  NewPortfolioCMAlgoOrderReq,
+  NewPortfolioCMAlgoOrderResponse,
   NewPortfolioCMConditionalOrderReq,
   NewPortfolioCMConditionalOrderResponse,
   NewPortfolioCMOrderReq,
@@ -33,6 +40,8 @@ import {
   PortfolioBalance,
   PortfolioCMAccountAsset,
   PortfolioCMAccountPosition,
+  PortfolioCMAlgoOrder,
+  PortfolioCMCancelAlgoOrderResponse,
   PortfolioCMCancelConditionalOrderResponse,
   PortfolioCMCancelOrderResponse,
   PortfolioCMConditionalHistoryOrder,
@@ -44,6 +53,7 @@ import {
   PortfolioCMOrder,
   PortfolioCMOrderModificationHistory,
   PortfolioCMPosition,
+  PortfolioCMQueryAlgoOrderResponse,
   PortfolioCMTrade,
   PortfolioMarginCancelAllOrdersResponse,
   PortfolioMarginCancelOrderResponse,
@@ -80,11 +90,14 @@ import {
   PortfolioUMPosition,
   PortfolioUMSymbolConfig,
   PortfolioUMTrade,
+  QueryPortfolioAllCMAlgoOrdersReq,
   QueryPortfolioAllCMConditionalOrdersReq,
   QueryPortfolioAllCMOrdersReq,
   QueryPortfolioAllUMAlgoOrdersReq,
   QueryPortfolioAllUMConditionalOrdersReq,
   QueryPortfolioAllUMOrdersReq,
+  QueryPortfolioCMAlgoOpenOrdersReq,
+  QueryPortfolioCMAlgoOrderReq,
   QueryPortfolioCMConditionalOrderHistoryReq,
   QueryPortfolioCMForceOrdersReq,
   QueryPortfolioCMIncomeReq,
@@ -209,11 +222,24 @@ export class PortfolioClient extends BaseRestClient {
     return this.postPrivate('papi/v1/cm/order', params);
   }
 
+  /**
+   * @deprecated From 2026-12-16; replaced by {@link PortfolioClient.submitNewCMAlgoOrder} (`POST /papi/v1/cm/algo/order`).
+   */
   submitNewCMConditionalOrder(
     params: NewPortfolioCMConditionalOrderReq,
   ): Promise<NewPortfolioCMConditionalOrderResponse> {
     this.validateOrderId(params, 'newClientStrategyId');
     return this.postPrivate('papi/v1/cm/conditional/order', params);
+  }
+
+  /**
+   * Place a new CM algo order. Available from 2026-12-16.
+   */
+  submitNewCMAlgoOrder(
+    params: NewPortfolioCMAlgoOrderReq,
+  ): Promise<NewPortfolioCMAlgoOrderResponse> {
+    this.validateOrderId(params, 'clientAlgoId');
+    return this.postPrivate('papi/v1/cm/algo/order', params);
   }
 
   submitNewMarginOrder(
@@ -301,17 +327,41 @@ export class PortfolioClient extends BaseRestClient {
     return this.deletePrivate('papi/v1/cm/allOpenOrders', params);
   }
 
+  /**
+   * @deprecated From 2026-12-16; replaced by {@link PortfolioClient.cancelCMAlgoOrder} (`DELETE /papi/v1/cm/algo/order`).
+   */
   cancelCMConditionalOrder(
     params: CancelPortfolioCMConditionalOrderReq,
   ): Promise<PortfolioCMCancelConditionalOrderResponse> {
     return this.deletePrivate('papi/v1/cm/conditional/order', params);
   }
 
+  /**
+   * Cancel a CM algo order. Available from 2026-12-16.
+   */
+  cancelCMAlgoOrder(
+    params: CancelPortfolioCMAlgoOrderReq,
+  ): Promise<PortfolioCMCancelAlgoOrderResponse> {
+    return this.deletePrivate('papi/v1/cm/algo/order', params);
+  }
+
+  /**
+   * @deprecated From 2026-12-16; replaced by {@link PortfolioClient.cancelAllCMAlgoOpenOrders} (`DELETE /papi/v1/cm/algo/allOpenOrders`).
+   */
   cancelAllCMConditionalOrders(params: { symbol: string }): Promise<{
     code: number;
     msg: string;
   }> {
     return this.deletePrivate('papi/v1/cm/conditional/allOpenOrders', params);
+  }
+
+  /**
+   * Cancel all CM open algo orders. Available from 2026-12-16.
+   */
+  cancelAllCMAlgoOpenOrders(
+    params: CancelAllPortfolioCMAlgoOpenOrdersReq,
+  ): Promise<PortfolioUMCancelAllUMAlgoOpenOrdersResponse> {
+    return this.deletePrivate('papi/v1/cm/algo/allOpenOrders', params);
   }
 
   cancelMarginOrder(
@@ -441,12 +491,27 @@ export class PortfolioClient extends BaseRestClient {
     return this.getPrivate('papi/v1/cm/openOrders', params);
   }
 
+  /**
+   * @deprecated From 2026-12-16; replaced by {@link PortfolioClient.getCMAlgoOpenOrders} (`GET /papi/v1/cm/algo/openAlgoOrders`).
+   */
   getCMOpenConditionalOrders(params: {
     symbol?: string;
   }): Promise<PortfolioCMConditionalOrder[]> {
     return this.getPrivate('papi/v1/cm/conditional/openOrders', params);
   }
 
+  /**
+   * Query CM open algo orders. Available from 2026-12-16.
+   */
+  getCMAlgoOpenOrders(
+    params?: QueryPortfolioCMAlgoOpenOrdersReq,
+  ): Promise<PortfolioCMAlgoOrder[]> {
+    return this.getPrivate('papi/v1/cm/algo/openAlgoOrders', params);
+  }
+
+  /**
+   * @deprecated From 2026-12-16; replaced by {@link PortfolioClient.getCMAlgoOrder} (`GET /papi/v1/cm/algo/algoOrder`).
+   */
   getCMOpenConditionalOrder(params: {
     symbol: string;
     strategyId?: number;
@@ -455,12 +520,36 @@ export class PortfolioClient extends BaseRestClient {
     return this.getPrivate('papi/v1/cm/conditional/openOrder', params);
   }
 
+  /**
+   * Query a CM algo order. Available from 2026-12-16.
+   */
+  getCMAlgoOrder(
+    params: QueryPortfolioCMAlgoOrderReq,
+  ): Promise<PortfolioCMQueryAlgoOrderResponse> {
+    return this.getPrivate('papi/v1/cm/algo/algoOrder', params);
+  }
+
+  /**
+   * @deprecated From 2026-12-16; replaced by {@link PortfolioClient.getAllCMAlgoOrders} (`GET /papi/v1/cm/algo/allAlgoOrders`).
+   */
   getAllCMConditionalOrders(
     params: QueryPortfolioAllCMConditionalOrdersReq,
   ): Promise<PortfolioCMConditionalOrder[]> {
     return this.getPrivate('papi/v1/cm/conditional/allOrders', params);
   }
 
+  /**
+   * Query CM algo order history. Available from 2026-12-16.
+   */
+  getAllCMAlgoOrders(
+    params: QueryPortfolioAllCMAlgoOrdersReq,
+  ): Promise<PortfolioCMQueryAlgoOrderResponse[]> {
+    return this.getPrivate('papi/v1/cm/algo/allAlgoOrders', params);
+  }
+
+  /**
+   * @deprecated From 2026-12-16; replaced by {@link PortfolioClient.getAllCMAlgoOrders} (`GET /papi/v1/cm/algo/allAlgoOrders`).
+   */
   getCMConditionalOrderHistory(
     params: QueryPortfolioCMConditionalOrderHistoryReq,
   ): Promise<PortfolioCMConditionalHistoryOrder> {
@@ -839,6 +928,72 @@ export class PortfolioClient extends BaseRestClient {
     positions: PortfolioUMAccountPositionV2[]; // positions of all symbols in the market
   }> {
     return this.getPrivate('papi/v2/um/account');
+  }
+
+  /**
+   * Get download id for CM futures trade history.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-Download-Id-For-CM-Futures-Trade-History
+   */
+  getCMTradeHistoryDownloadId(
+    params: GetPortfolioCMHistoryDownloadIdReq,
+  ): Promise<DownloadIdResponse> {
+    return this.getPrivate('papi/v1/cm/trade/asyn', params);
+  }
+
+  /**
+   * Get CM futures trade download link by id.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-CM-Futures-Trade-Download-Link-by-Id
+   */
+  getCMTradeDownloadLink(
+    params: GetPortfolioCMDownloadLinkReq,
+  ): Promise<DownloadLinkResponse> {
+    return this.getPrivate('papi/v1/cm/trade/asyn/id', params);
+  }
+
+  /**
+   * Get download id for CM futures order history.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-Download-Id-For-CM-Futures-Order-History
+   */
+  getCMOrderHistoryDownloadId(
+    params: GetPortfolioCMHistoryDownloadIdReq,
+  ): Promise<DownloadIdResponse> {
+    return this.getPrivate('papi/v1/cm/order/asyn', params);
+  }
+
+  /**
+   * Get CM futures order download link by id.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-CM-Futures-Order-Download-Link-by-Id
+   */
+  getCMOrderDownloadLink(
+    params: GetPortfolioCMDownloadLinkReq,
+  ): Promise<DownloadLinkResponse> {
+    return this.getPrivate('papi/v1/cm/order/asyn/id', params);
+  }
+
+  /**
+   * Get download id for CM futures transaction history.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-Download-Id-For-CM-Futures-Transaction-History
+   */
+  getCMTransactionHistoryDownloadId(
+    params: GetPortfolioCMHistoryDownloadIdReq,
+  ): Promise<DownloadIdResponse> {
+    return this.getPrivate('papi/v1/cm/income/asyn', params);
+  }
+
+  /**
+   * Get CM futures transaction download link by id.
+   *
+   * https://developers.binance.com/docs/derivatives/portfolio-margin/account/Get-CM-Futures-Transaction-Download-Link-by-Id
+   */
+  getCMTransactionDownloadLink(
+    params: GetPortfolioCMDownloadLinkReq,
+  ): Promise<DownloadLinkResponse> {
+    return this.getPrivate('papi/v1/cm/income/asyn/id', params);
   }
 
   getUMTradeHistoryDownloadId(params: {

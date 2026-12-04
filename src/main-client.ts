@@ -18,7 +18,6 @@ import {
   KlinesParams,
   NewOCOParams,
   NewOrderListParams,
-  OrderBookParams,
   OrderIdProperty,
   OrderResponseType,
   OrderType,
@@ -28,6 +27,7 @@ import {
   SymbolPrice,
 } from './types/shared';
 import {
+  AcceptConvertQuoteResponse,
   AcceptQuoteRequestParams,
   AccountInfo,
   AccountInformation,
@@ -98,6 +98,7 @@ import {
   BSwapOperationsParams,
   BUSDConversionRecord,
   CancelAlgoOrderResponse,
+  CancelConvertLimitOrderParams,
   CancelHashrateResaleConfigParams,
   CancelOrderListResult,
   CancelSpotAlgoOrderResponse,
@@ -125,11 +126,17 @@ import {
   CollateralAssetData,
   CollateralRecord,
   CommissionRates,
+  ConvertAssetInfo,
   ConvertDustParams,
   ConvertibleCoinsParams,
   ConvertibleCoinsResponse,
   ConvertLimitOpenOrder,
+  ConvertLimitOrderResponse,
+  ConvertOrderStatus,
+  ConvertPair,
   ConvertQuoteRequestParams,
+  ConvertQuoteResponse,
+  ConvertTradeHistory,
   ConvertTransfer,
   ConvertTransferResponse,
   CreateApiKeyBrokerSubAccountParams,
@@ -427,6 +434,8 @@ import {
   MarginLiquidationLoan,
   MarginLiquidationLoanRepayHistoryResponse,
   MarginLiquidationLoanRepayResponse,
+  MarginListenTokenParams,
+  MarginListenTokenResponse,
   MarginOpenOTOOrderList,
   MarginOrderCountUsageResponse,
   MarginOTOCOOrder,
@@ -575,6 +584,7 @@ import {
   SpotExecutionRulesParams,
   SpotExecutionRulesResponse,
   SpotOrder,
+  SpotOrderBookParams,
   SpotReferencePriceCalculationResponse,
   SpotReferencePriceResult,
   StakingBasicParams,
@@ -832,7 +842,7 @@ export class MainClient extends BaseRestClient {
    *
    **/
 
-  getOrderBook(params: OrderBookParams): Promise<OrderBookResponse> {
+  getOrderBook(params: SpotOrderBookParams): Promise<OrderBookResponse> {
     return this.get('api/v3/depth', params);
   }
 
@@ -1760,7 +1770,7 @@ export class MainClient extends BaseRestClient {
     return this.getPrivate('sapi/v1/asset/transfer', params);
   }
 
-  getDust(params: { accountType?: 'SPOT' | 'MARGIN' }): Promise<DustInfo> {
+  getDust(params?: { accountType?: 'SPOT' | 'MARGIN' }): Promise<DustInfo> {
     return this.postPrivate('sapi/v1/asset/dust-btc', params);
   }
 
@@ -2654,11 +2664,11 @@ export class MainClient extends BaseRestClient {
    *
    **/
 
-  getConvertPairs(params: GetAllConvertPairsParams): Promise<any> {
-    return this.getPrivate('sapi/v1/convert/exchangeInfo', params);
+  getConvertPairs(params: GetAllConvertPairsParams): Promise<ConvertPair[]> {
+    return this.get('sapi/v1/convert/exchangeInfo', params);
   }
 
-  getConvertAssetInfo(): Promise<any> {
+  getConvertAssetInfo(): Promise<ConvertAssetInfo[]> {
     return this.getPrivate('sapi/v1/convert/assetInfo');
   }
 
@@ -2668,27 +2678,37 @@ export class MainClient extends BaseRestClient {
    *
    **/
 
-  convertQuoteRequest(params: ConvertQuoteRequestParams): Promise<any> {
+  convertQuoteRequest(
+    params: ConvertQuoteRequestParams,
+  ): Promise<ConvertQuoteResponse> {
     return this.postPrivate('sapi/v1/convert/getQuote', params);
   }
 
-  acceptQuoteRequest(params: AcceptQuoteRequestParams): Promise<any> {
+  acceptQuoteRequest(
+    params: AcceptQuoteRequestParams,
+  ): Promise<AcceptConvertQuoteResponse> {
     return this.postPrivate('sapi/v1/convert/acceptQuote', params);
   }
 
-  getConvertTradeHistory(params: GetConvertTradeHistoryParams): Promise<any> {
+  getConvertTradeHistory(
+    params: GetConvertTradeHistoryParams,
+  ): Promise<ConvertTradeHistory> {
     return this.getPrivate('sapi/v1/convert/tradeFlow', params);
   }
 
-  getOrderStatus(params: GetOrderStatusParams): Promise<any> {
+  getOrderStatus(params: GetOrderStatusParams): Promise<ConvertOrderStatus> {
     return this.getPrivate('sapi/v1/convert/orderStatus', params);
   }
 
-  submitConvertLimitOrder(params: SubmitConvertLimitOrderParams): Promise<any> {
+  submitConvertLimitOrder(
+    params: SubmitConvertLimitOrderParams,
+  ): Promise<ConvertLimitOrderResponse> {
     return this.postPrivate('sapi/v1/convert/limit/placeOrder', params);
   }
 
-  cancelConvertLimitOrder(params: { orderId: number }): Promise<any> {
+  cancelConvertLimitOrder(
+    params: CancelConvertLimitOrderParams,
+  ): Promise<ConvertLimitOrderResponse> {
     return this.postPrivate('sapi/v1/convert/limit/cancelOrder', params);
   }
 
@@ -5101,34 +5121,74 @@ export class MainClient extends BaseRestClient {
    **/
 
   // spot
+  /**
+   * @deprecated Retired by Binance on 2026-02-20. Use
+   * WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI) and
+   * unsubscribeUserDataStream(WS_KEY_MAP.mainWSAPI) instead; no listen-key keepalive is
+   * needed.
+   */
   getSpotUserDataListenKey(): Promise<{ listenKey: string }> {
     return this.post('api/v3/userDataStream');
   }
 
+  /**
+   * @deprecated Retired by Binance on 2026-02-20. Use
+   * WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI) and
+   * unsubscribeUserDataStream(WS_KEY_MAP.mainWSAPI) instead; no listen-key keepalive is
+   * needed.
+   */
   keepAliveSpotUserDataListenKey(listenKey: string): Promise<object> {
     return this.put(`api/v3/userDataStream?listenKey=${listenKey}`);
   }
 
+  /**
+   * @deprecated Retired by Binance on 2026-02-20. Use
+   * WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI) and
+   * unsubscribeUserDataStream(WS_KEY_MAP.mainWSAPI) instead; no listen-key keepalive is
+   * needed.
+   */
   closeSpotUserDataListenKey(listenKey: string): Promise<object> {
     return this.delete(`api/v3/userDataStream?listenKey=${listenKey}`);
   }
 
   /**
    * Get a cross margin user data listen key
+   * @deprecated Retired by Binance on 2026-02-20. Use getMarginUserDataListenKeyV2() with its
+   * keepalive/close helpers, or getMarginListenToken() and
+   * userDataStream.subscribe.listenToken for eligible accounts. See
+   * https://developers.binance.com/en/docs/products/margin-trading/change-log.
    */
   getMarginUserDataListenKey(): Promise<{ listenKey: string }> {
     return this.post('sapi/v1/userDataStream');
   }
 
+  /**
+   * @deprecated Retired by Binance on 2026-02-20. Use getMarginUserDataListenKeyV2() with its
+   * keepalive/close helpers, or getMarginListenToken() and
+   * userDataStream.subscribe.listenToken for eligible accounts. See
+   * https://developers.binance.com/en/docs/products/margin-trading/change-log.
+   */
   keepAliveMarginUserDataListenKey(listenKey: string): Promise<object> {
     return this.put(`sapi/v1/userDataStream?listenKey=${listenKey}`);
   }
 
+  /**
+   * @deprecated Retired by Binance on 2026-02-20. Use getMarginUserDataListenKeyV2() with its
+   * keepalive/close helpers, or getMarginListenToken() and
+   * userDataStream.subscribe.listenToken for eligible accounts. See
+   * https://developers.binance.com/en/docs/products/margin-trading/change-log.
+   */
   closeMarginUserDataListenKey(listenKey: string): Promise<object> {
     return this.delete(`sapi/v1/userDataStream?listenKey=${listenKey}`);
   }
 
   // isolated margin
+  /**
+   * @deprecated Retired by Binance on 2026-02-20. Use getMarginUserDataListenKeyV2()
+   * (includes isolated events), or getMarginListenToken({ isIsolated: true, symbol }) and
+   * userDataStream.subscribe.listenToken for eligible accounts. See
+   * https://developers.binance.com/en/docs/products/margin-trading/listen-token-data-stream.
+   */
   getIsolatedMarginUserDataListenKey(params: {
     symbol: string;
   }): Promise<{ listenKey: string }> {
@@ -5137,6 +5197,12 @@ export class MainClient extends BaseRestClient {
     );
   }
 
+  /**
+   * @deprecated Retired by Binance on 2026-02-20. Use getMarginUserDataListenKeyV2()
+   * (includes isolated events), or getMarginListenToken({ isIsolated: true, symbol }) and
+   * userDataStream.subscribe.listenToken for eligible accounts. See
+   * https://developers.binance.com/en/docs/products/margin-trading/listen-token-data-stream.
+   */
   keepAliveIsolatedMarginUserDataListenKey(params: {
     symbol: string;
     listenKey: string;
@@ -5146,6 +5212,12 @@ export class MainClient extends BaseRestClient {
     );
   }
 
+  /**
+   * @deprecated Retired by Binance on 2026-02-20. Use getMarginUserDataListenKeyV2()
+   * (includes isolated events), or getMarginListenToken({ isIsolated: true, symbol }) and
+   * userDataStream.subscribe.listenToken for eligible accounts. See
+   * https://developers.binance.com/en/docs/products/margin-trading/listen-token-data-stream.
+   */
   closeIsolatedMarginUserDataListenKey(params: {
     symbol: string;
     listenKey: string;
@@ -5211,14 +5283,15 @@ export class MainClient extends BaseRestClient {
   }
 
   /**
-   * Get/create margin account listenToken for the user data stream
-   * https://developers.binance.com/docs/margin_trading/trade-data-stream
+   * Create a cross-margin token (default), or an isolated-margin token with
+   * isIsolated: true and symbol. Validity is in milliseconds (default/max 24h).
+   * Renew by creating a new token and subscribing again before expiration.
+   * No REST token close endpoint is documented; use userDataStream.unsubscribe.
+   * https://developers.binance.com/en/docs/products/margin-trading/listen-token-data-stream
    */
-  getMarginListenToken(params?: {
-    symbol?: string;
-    isIsolated?: boolean;
-    validity?: number;
-  }): Promise<{ token: string; expirationTime: number }> {
+  getMarginListenToken(
+    params?: MarginListenTokenParams,
+  ): Promise<MarginListenTokenResponse> {
     return this.postPrivate('sapi/v1/userListenToken', params);
   }
 

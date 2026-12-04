@@ -1,4 +1,8 @@
-import { WS_KEY_MAP, WsKey } from '../../util/websockets/websocket-util';
+import {
+  WS_KEY_MAP,
+  WSAPIWsKeyMain,
+  WsKey,
+} from '../../util/websockets/websocket-util';
 import { FuturesExchangeInfo } from '../futures';
 import {
   ExchangeInfo,
@@ -347,17 +351,19 @@ export interface WsAPITopicRequestParamMap<TWSKey = WsKey> {
    * https://developers.binance.com/docs/derivatives/usds-margined-futures/account/websocket-api
    */
 
-  'account.status':
-    | void
-    | (TWSKey extends WsAPIFuturesWsKey
-        ? WSAPIRecvWindowTimestamp
-        : WSAPIAccountInformationRequest);
+  'account.status': TWSKey extends WSAPIWsKeyMain
+    ? WSAPIAccountInformationRequest
+    :
+        | void
+        | (TWSKey extends WsAPIFuturesWsKey
+            ? WSAPIRecvWindowTimestamp
+            : WSAPIAccountInformationRequest);
 
-  'account.rateLimits.orders': void | WSAPIRecvWindowTimestamp;
+  'account.rateLimits.orders': WSAPIRecvWindowTimestamp;
 
   allOrders: WSAPIAllOrdersRequest;
 
-  allOrderLists: void | WSAPIAllOrderListsRequest;
+  allOrderLists: WSAPIAllOrderListsRequest;
 
   myTrades: WSAPIMyTradesRequest;
 
@@ -388,11 +394,9 @@ export interface WsAPITopicRequestParamMap<TWSKey = WsKey> {
    * - Futures:
    * https://developers.binance.com/docs/derivatives/usds-margined-futures/trading/websocket-api
    */
-  'order.place': (TWSKey extends WsAPIFuturesWsKey
+  'order.place': TWSKey extends WsAPIFuturesWsKey
     ? WSAPINewFuturesOrderRequest
-    : WSAPINewSpotOrderRequest) & {
-    timestamp?: number;
-  };
+    : WSAPINewSpotOrderRequest;
   'order.test': WSAPIOrderTestRequest;
   'order.status': TWSKey extends WsAPIFuturesWsKey
     ? WSAPIFuturesOrderStatusRequest
@@ -447,7 +451,7 @@ export interface WsAPITopicRequestParamMap<TWSKey = WsKey> {
     filter?: { e?: string[]; s?: string[]; a?: string[]; x?: string[] };
   };
   'userDataStream.subscribe.signature': { timestamp: number };
-  'userDataStream.unsubscribe': void;
+  'userDataStream.unsubscribe': void | WSAPIUserDataUnsubscribeRequest;
 
   /**
    * User data streams, margin:
@@ -598,7 +602,22 @@ export interface WsAPIOperationResponseMap {
   'userDataStream.start': WSAPIResponse<{ listenKey: string }>;
   'userDataStream.ping': WSAPIResponse<object>;
   'userDataStream.stop': WSAPIResponse<object>;
-  'userDataStream.subscribe': WSAPIResponse<object>;
-  'userDataStream.subscribe.signature': WSAPIResponse<object>;
+  'userDataStream.subscribe': WSAPIResponse<WSAPIUserDataSubscription>;
+  'userDataStream.subscribe.signature': WSAPIResponse<WSAPIUserDataSubscription>;
+  'userDataStream.subscribe.listenToken': WSAPIResponse<WSAPIMarginUserDataSubscription>;
   'userDataStream.unsubscribe': WSAPIResponse<object>;
+}
+
+export interface WSAPIUserDataSubscription {
+  subscriptionId: number;
+}
+
+export interface WSAPIMarginUserDataSubscription
+  extends WSAPIUserDataSubscription {
+  expirationTime: number;
+}
+
+export interface WSAPIUserDataUnsubscribeRequest {
+  /** Omit to unsubscribe all subscriptions on this connection. */
+  subscriptionId?: number;
 }
