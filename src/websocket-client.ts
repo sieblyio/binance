@@ -86,7 +86,7 @@ interface MarginTokenSubscriptionState {
   params: MarginListenTokenParams;
   wsKey: MarginUserDataWsKey;
   subscriptionId?: number;
-  timer?: ReturnType<typeof setTimeout>;
+  marginListenTokenRenewalTimer?: ReturnType<typeof setTimeout>;
   pending?: Promise<WSAPIResponse<WSAPIMarginUserDataSubscription>>;
   keepRefreshed: boolean;
   resubscribeAfterReconnect: boolean;
@@ -165,7 +165,7 @@ export class WebsocketClient extends BaseWebsocketClient<
     this.on('reconnecting', ({ wsKey }) => {
       for (const state of this.marginTokenSubscriptions.values()) {
         if (state.wsKey === wsKey) {
-          clearTimeout(state.timer);
+          clearTimeout(state.marginListenTokenRenewalTimer);
           state.subscriptionId = undefined;
         }
       }
@@ -235,7 +235,7 @@ export class WebsocketClient extends BaseWebsocketClient<
   public close(wsKey: WsKey, force?: boolean): void {
     for (const [scope, state] of this.marginTokenSubscriptions) {
       if (state.wsKey === wsKey) {
-        clearTimeout(state.timer);
+        clearTimeout(state.marginListenTokenRenewalTimer);
         this.marginTokenSubscriptions.delete(scope);
       }
     }
@@ -1461,7 +1461,6 @@ export class WebsocketClient extends BaseWebsocketClient<
       resubscribeAfterReconnect: options.resubscribeAfterReconnect ?? true,
       resubscribeDelayMs: options.resubscribeDelayMs ?? 500,
     };
-    clearTimeout(state.timer);
     this.marginTokenSubscriptions.set(scope, state);
     const pending = this.openMarginTokenSubscription(scope, state);
     state.pending = pending;
@@ -1521,8 +1520,8 @@ export class WebsocketClient extends BaseWebsocketClient<
     state: MarginTokenSubscriptionState,
     delay: number,
   ): void {
-    clearTimeout(state.timer);
-    state.timer = setTimeout(() => {
+    clearTimeout(state.marginListenTokenRenewalTimer);
+    state.marginListenTokenRenewalTimer = setTimeout(() => {
       if (this.marginTokenSubscriptions.get(scope) !== state) {
         return;
       }
@@ -1553,7 +1552,7 @@ export class WebsocketClient extends BaseWebsocketClient<
       return;
     }
     this.marginTokenSubscriptions.delete(scope);
-    clearTimeout(state.timer);
+    clearTimeout(state.marginListenTokenRenewalTimer);
     if (state.subscriptionId !== undefined && this.isConnected(state.wsKey)) {
       return this.sendWSAPIRequest(
         state.wsKey,
@@ -1575,7 +1574,7 @@ export class WebsocketClient extends BaseWebsocketClient<
         (params?.subscriptionId === undefined ||
           params.subscriptionId === state.subscriptionId)
       ) {
-        clearTimeout(state.timer);
+        clearTimeout(state.marginListenTokenRenewalTimer);
         this.marginTokenSubscriptions.delete(scope);
       }
     }

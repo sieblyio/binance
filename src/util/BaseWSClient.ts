@@ -577,6 +577,9 @@ export abstract class BaseWebsocketClient<
     customUrl?: string | undefined,
     throwOnError?: boolean,
   ): Promise<WSConnectedResult | undefined> {
+    // Keep throwOnError for API compatibility. Connection failures reject the shared promise.
+    void throwOnError;
+
     if (
       this.wsStore.isWsOpen(wsKey) &&
       !this.wsStore.isConnectionState(wsKey, WsConnectionStateEnum.CLOSING)
@@ -600,28 +603,32 @@ export abstract class BaseWebsocketClient<
     this.connectionAttempts.set(wsKey, attempt);
 
     // Return the shared promise immediately, including while the URL is resolving.
-    void (async () => {
-      try {
-        const url = customUrl || (await this.getWsUrl(wsKey));
-        if (this.connectionAttempts.get(wsKey) !== attempt) {
-          return;
-        }
-        const ws = this.connectToWsUrl(url, wsKey);
-        this.wsStore.setWs(wsKey, ws);
-      } catch (err) {
-        if (this.connectionAttempts.get(wsKey) !== attempt) {
-          return;
-        }
-        const error = err instanceof Error ? err : new Error(String(err));
-        this.rejectLifecyclePromises(wsKey, error);
-        this.wsStore.rejectAllDeferredPromises(wsKey, error);
-        this.parseWsError('Connection failed', error, wsKey);
-        if (!throwOnError) {
-          this.reconnectWithDelay(wsKey, this.options.reconnectTimeout!);
-        }
-      }
-    })();
+    void this.startConnectionAttempt(wsKey, attempt, customUrl);
     return deferred.promise;
+  }
+
+  private async startConnectionAttempt(
+    wsKey: TWSKey,
+    attempt: object,
+    customUrl?: string,
+  ): Promise<void> {
+    try {
+      const url = customUrl || (await this.getWsUrl(wsKey));
+      if (this.connectionAttempts.get(wsKey) !== attempt) {
+        return;
+      }
+      const ws = this.connectToWsUrl(url, wsKey);
+      this.wsStore.setWs(wsKey, ws);
+    } catch (err) {
+      if (this.connectionAttempts.get(wsKey) !== attempt) {
+        return;
+      }
+      const error = err instanceof Error ? err : new Error(String(err));
+      this.rejectLifecyclePromises(wsKey, error);
+      this.wsStore.rejectAllDeferredPromises(wsKey, error);
+      this.parseWsError('Connection failed', error, wsKey);
+      this.reconnectWithDelay(wsKey, this.options.reconnectTimeout!);
+    }
   }
 
   private connectToWsUrl(url: string, wsKey: TWSKey): WebSocket {
@@ -640,10 +647,6 @@ export abstract class BaseWebsocketClient<
     // this.wsUrlKeyMap[url] = wsRefKey;
 
     const attempt = this.connectionAttempts.get(wsKey);
-    const isCurrentSocket = () =>
-      this.getWs(wsKey) === ws &&
-      (this.connectionAttempts.get(wsKey) === attempt ||
-        !this.connectionAttempts.has(wsKey));
     ws.onopen = (event: any) => {
       if (
         this.getWs(wsKey) !== ws ||
@@ -659,19 +662,19 @@ export abstract class BaseWebsocketClient<
     };
     ws.onmessage = (event: any) => {
       if (
-        isCurrentSocket() &&
+        this.isCurrentSocket(ws, wsKey, attempt) &&
         !this.wsStore.isConnectionState(wsKey, WsConnectionStateEnum.CLOSING)
       ) {
         this.onWsMessage(event, wsKey, ws);
       }
     };
     ws.onerror = (event: any) => {
-      if (isCurrentSocket()) {
+      if (this.isCurrentSocket(ws, wsKey, attempt)) {
         this.parseWsError('Websocket onWsError', event, wsKey);
       }
     };
     ws.onclose = (event: any) => {
-      if (isCurrentSocket()) {
+      if (this.isCurrentSocket(ws, wsKey, attempt)) {
         this.onWsClose(event, wsKey);
       }
     };
@@ -688,6 +691,18 @@ export abstract class BaseWebsocketClient<
     ws.wsKey = wsKey;
 
     return ws;
+  }
+
+  private isCurrentSocket(
+    ws: WebSocket,
+    wsKey: TWSKey,
+    attempt: object | undefined,
+  ): boolean {
+    return (
+      this.getWs(wsKey) === ws &&
+      (this.connectionAttempts.get(wsKey) === attempt ||
+        !this.connectionAttempts.has(wsKey))
+    );
   }
 
   private onWsPing(
