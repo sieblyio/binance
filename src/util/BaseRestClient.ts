@@ -415,11 +415,12 @@ export default abstract class BaseRestClient {
         throw e;
       }
 
-      // request made but no response received
-      throw Object.assign(new Error(e.message), {
-        code: e.code,
-        name: e.name,
-        stack: e.stack,
+      // request made but no response received.
+      // Throw a fresh AxiosError so axios.isAxiosError() still holds, without
+      // the original config, request or cause (signed headers, keys, URLs).
+      const redactedError = new AxiosError(e.message, e.code);
+      redactedError.stack = e.stack;
+      throw Object.assign(redactedError, {
         requestOptions: this.getDiagnosticRequestOptions(),
       });
     }
