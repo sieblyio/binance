@@ -202,9 +202,6 @@ export class WsStore<
       deferredPromise.reject = reject;
     });
 
-    // Shared promises may reject before the initiating async operation returns.
-    // Observe the rejection without changing the promise returned to callers.
-    deferredPromise.promise.catch(() => undefined);
     const deferredPromiseStore = storeForKey.deferredPromiseStore;
 
     deferredPromiseStore[promiseRef] = deferredPromise;
@@ -273,9 +270,9 @@ export class WsStore<
     }
   }
 
-  rejectAllDeferredPromises(wsKey: WsKey, reason: string | Error): void {
+  rejectAllDeferredPromises(wsKey: WsKey, reason: string): void {
     const storeForKey = this.get(wsKey);
-    const deferredPromiseStore = storeForKey?.deferredPromiseStore;
+    const deferredPromiseStore = storeForKey.deferredPromiseStore;
     if (!storeForKey || !deferredPromiseStore) {
       return;
     }

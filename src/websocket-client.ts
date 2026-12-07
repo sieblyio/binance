@@ -477,7 +477,6 @@ export class WebsocketClient extends BaseWebsocketClient<
       await this.assertIsAuthenticated(resolvedWsKey);
       // this.logger.trace('sendWSAPIRequest(): assertIsAuthenticated(${wsKey}) ok');
     }
-    const requestSocket = this.getWsStore().getWs(resolvedWsKey);
     const timestampAfterAuth = Date.now();
 
     const request: WsRequestOperationBinance<string> = {
@@ -511,15 +510,6 @@ export class WebsocketClient extends BaseWebsocketClient<
 
     // Sign, if needed
     const signedEvent = await this.signWSAPIRequest(request, requestFlags);
-
-    if (
-      !this.isConnected(resolvedWsKey) ||
-      this.getWsStore().getWs(resolvedWsKey) !== requestSocket
-    ) {
-      throw new Error(
-        `WS connection to "${resolvedWsKey}" closed while preparing request`,
-      );
-    }
 
     // Store deferred promise, resolved within the "resolveEmittableEvents" method while parsing incoming events
     const promiseRef = getPromiseRefForWSAPIRequest(resolvedWsKey, signedEvent);
@@ -560,20 +550,7 @@ export class WebsocketClient extends BaseWebsocketClient<
 
     // Send event.
     const throwExceptions = true;
-    try {
-      this.tryWsSend(
-        resolvedWsKey,
-        JSON.stringify(signedEvent),
-        throwExceptions,
-      );
-    } catch (error) {
-      this.getWsStore().rejectDeferredPromise(
-        resolvedWsKey,
-        promiseRef,
-        error,
-        true,
-      );
-    }
+    this.tryWsSend(resolvedWsKey, JSON.stringify(signedEvent), throwExceptions);
 
     this.logger.trace(
       `sendWSAPIRequest(): sent "${operation}" event with promiseRef(${promiseRef})`,
@@ -1127,9 +1104,6 @@ export class WebsocketClient extends BaseWebsocketClient<
 
         // WS API Exception
         if (isError) {
-          if (this.authenticationRequestIds.get(wsKey) === parsedEventId) {
-            this.rejectAuthentication(wsKey, parsedEvent);
-          }
           try {
             this.getWsStore().rejectDeferredPromise(
               wsKey,
