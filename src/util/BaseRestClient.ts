@@ -80,6 +80,7 @@ export default abstract class BaseRestClient {
       api_secret: options?.api_secret?.replace(/\\n/g, '\n'),
     };
 
+    const hasCustomFetchFn = typeof this.options.customFetchFn === 'function';
     this.globalRequestOptions = {
       // in ms == 5 minutes by default
       timeout: 1000 * 60 * 5,
@@ -87,14 +88,17 @@ export default abstract class BaseRestClient {
         // 'content-type': 'application/x-www-form-urlencoded';
       },
       // custom request options based on axios specs - see: https://github.com/axios/axios#request-config
-      ...requestOptions,
+      // With customFetchFn, axios-only settings are ignored, except timeout.
+      ...(hasCustomFetchFn
+        ? { timeout: requestOptions.timeout ?? 1000 * 60 * 5 }
+        : requestOptions),
     };
 
     // If enabled, configure a https agent with keepAlive enabled
     // NOTE: This is Node.js-only functionality. In browser environments, this code is skipped
     // as the 'https' module is excluded via webpack fallback configuration.
     // Browser connection pooling is handled automatically by the browser itself.
-    if (this.options.keepAlive) {
+    if (this.options.keepAlive && !hasCustomFetchFn) {
       // Extract existing https agent parameters, if provided, to prevent the keepAlive flag from overwriting an existing https agent completely
       const existingHttpsAgent = this.globalRequestOptions.httpsAgent as
         | https.Agent
@@ -283,12 +287,7 @@ export default abstract class BaseRestClient {
     const baseUrl = baseUrlOverride || this.baseUrl;
 
     const options: AxiosRequestConfig & { url: string; json: boolean } = {
-      ...(typeof this.options.customFetchFn === 'function'
-        ? {
-            timeout: this.globalRequestOptions.timeout,
-            headers: this.key ? { 'X-MBX-APIKEY': this.key } : {},
-          }
-        : this.globalRequestOptions),
+      ...this.globalRequestOptions,
       url: [baseUrl, endpoint].join('/'),
       method: method,
       json: true,
@@ -322,25 +321,27 @@ export default abstract class BaseRestClient {
     //   ),
     // );
 
-    let responsePromise: Promise<AxiosResponse | CustomFetchFnResult>;
+    let request: Promise<CustomFetchFnResult | AxiosResponse>;
     if (typeof this.options.customFetchFn === 'function') {
       const fetchFn = this.options.customFetchFn;
       const headers = { ...options.headers };
       if (
-        !Object.keys(headers).some(
-          (key) => key.toLowerCase() === 'content-type',
+        options.data !== undefined &&
+        !Object.entries(headers).some(
+          ([key, value]) =>
+            key.toLowerCase() === 'content-type' && value != null,
         )
       ) {
-        if (options.data !== undefined && typeof options.data !== 'string') {
-          headers['content-type'] = 'application/json';
-        } else if (['POST', 'PUT', 'PATCH'].includes(options.method!)) {
-          headers['content-type'] = 'application/x-www-form-urlencoded';
-        }
+        // Binance bodies are serialised to a form-encoded string (axios would default to the same).
+        headers['content-type'] =
+          typeof options.data === 'string'
+            ? 'application/x-www-form-urlencoded'
+            : 'application/json';
       }
 
-      // Fetch/network errors must reach the caller unchanged, outside parseException.
+      // Await fetch outside the parsing catch so caller-supplied errors retain identity.
       const response = await sendCustomFetchFn(fetchFn, {
-        url: axios.getUri(options),
+        url: axios.getUri({ url: options.url, params: options.params }),
         method: options.method,
         headers,
         data: options.data,
@@ -355,11 +356,11 @@ export default abstract class BaseRestClient {
           options.url,
         );
       }
-      responsePromise = Promise.resolve(response);
+      request = Promise.resolve(response);
     } else {
-      responsePromise = axios(options);
+      request = axios(options);
     }
-    return responsePromise
+    return request
       .then((response) => {
         this.updateApiLimitState(response.headers);
         if (response.status == 200) {
