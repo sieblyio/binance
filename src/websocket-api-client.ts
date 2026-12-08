@@ -1420,10 +1420,6 @@ export class WebsocketAPIClient {
       );
     }
 
-    const attempt = this.userDataSubscriptionAttempts.get(resolvedWsKey) || {};
-    this.userDataSubscriptionAttempts.set(resolvedWsKey, attempt);
-    this.clearUserDataStreamTimers(resolvedWsKey);
-
     if (keyType === 'Ed25519') {
       // for Ed25519 keys, no signature is needed, we should already be authenticated in session
       res = await this.wsClient.sendWSAPIRequest(
@@ -1437,10 +1433,6 @@ export class WebsocketAPIClient {
         'userDataStream.subscribe.signature',
         { timestamp: Date.now() },
       );
-    }
-
-    if (this.userDataSubscriptionAttempts.get(resolvedWsKey) !== attempt) {
-      throw new Error('User data subscription was cancelled');
     }
 
     // Used to track whether this connection had the general "userDataStream.subscribe" called.
@@ -1470,7 +1462,6 @@ export class WebsocketAPIClient {
         resolvedWsKey,
       );
     }
-    this.userDataSubscriptionAttempts.delete(resolvedWsKey);
     this.clearUserDataStreamTimers(resolvedWsKey);
     delete this.subscribedUserDataStreamState[resolvedWsKey];
     return this.wsClient.sendWSAPIRequest(
@@ -1534,8 +1525,6 @@ export class WebsocketAPIClient {
 
     return this;
   }
-
-  private userDataSubscriptionAttempts = new Map<WSAPIWsKey, object>();
 
   private setupRequiredEventListeners() {
     /**
@@ -1709,7 +1698,6 @@ If you are latency sensitive, consider using Ed25519 keys instead. For more info
       return;
     }
 
-    this.userDataSubscriptionAttempts.delete(wsKey);
     this.clearUserDataStreamTimers(wsKey);
     delete this.subscribedUserDataStreamState[wsKey];
   }
