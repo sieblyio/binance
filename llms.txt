@@ -2651,58 +2651,6 @@ async function start()
 // Hedge Mode example: find each open hedge position and replace its SL.
 
 ================
-File: examples/WebSockets/Private(userdata)/ws-userdata-connection-safety.ts
-================
-import {
-  DefaultLogger,
-  isWsFormattedFuturesUserDataEvent,
-  isWsFormattedSpotUserDataEvent,
-  isWsFormattedSpotUserDataExecutionReport,
-  isWsFormattedUserDataEvent,
-  WebsocketAPIClient,
-  WS_KEY_MAP,
-  WsUserDataEvents,
-} from '../../../src/index';
-⋮----
-// or
-// import { DefaultLogger, WebsocketClient } from 'binance';
-⋮----
-/**
- * This extended example for using the user data stream demonstrates one way to handle failures in the first connection attempt of the user data stream.
- * In most cases this is overkill!
- */
-⋮----
-// optionally block some silly logs from showing in the logger
-⋮----
-// Optional, hook and customise logging behavior
-⋮----
-// wsClient.on('message', (data) => {
-//   console.log('raw message received ', JSON.stringify(data, null, 2));
-// });
-⋮----
-function onUserDataEvent(data: WsUserDataEvents)
-⋮----
-// the market denotes which API category it came from
-// if (data.wsMarket.includes('spot')) {
-⋮----
-// or use a type guard, if one exists (PRs welcome)
-⋮----
-// The wsKey can be parsed to determine the type of message (what websocket it came from)
-// if (!Array.isArray(data) && (data.wsKey.includes('userData') || data.wsKey === WS_KEY_MAP.mainWSAPI)) {
-//   return onUserDataEvent(data);
-// }
-⋮----
-// or use a type guard if available
-⋮----
-// response to command sent via WS stream (e.g LIST_SUBSCRIPTIONS)
-⋮----
-// Note: manually re-subscribing like this may only be needed if the FIRST user data connection attempt failed
-// Capture exceptions using the error event, and handle this.
-⋮----
-// await wsClient.subscribeMarginUserDataStreamWithToken();
-// await wsClient.subscribeMarginUserDataStreamWithToken({ isIsolated: true, symbol: 'BTCUSDT' });
-
-================
 File: examples/WebSockets/Private(userdata)/ws-userdata-listenKey-testnet.ts
 ================
 import {
@@ -2758,235 +2706,6 @@ function onUserDataEvent(data: WsUserDataEvents)
 //   console.log('killing all connections');
 //   wsClient.closeAll();
 // }, 1000 * 15);
-
-================
-File: examples/WebSockets/Private(userdata)/ws-userdata-listenkey.ts
-================
-// or
-// import {
-//   DefaultLogger,
-//   isWsFormattedFuturesUserDataEvent,
-//   isWsFormattedSpotUserDataEvent,
-//   isWsFormattedSpotUserDataExecutionReport,
-//   isWsFormattedUserDataEvent,
-//   WebsocketClient,
-//   WsUserDataEvents,
-// } from 'binance';
-⋮----
-import {
-  DefaultLogger,
-  isWsFormattedFuturesUserDataEvent,
-  isWsFormattedSpotUserDataEvent,
-  isWsFormattedSpotUserDataExecutionReport,
-  isWsFormattedUserDataEvent,
-  WebsocketClient,
-  WsConnectionStateEnum,
-  WsUserDataEvents,
-} from '../../../src/index';
-⋮----
-// Optional, hook and customise logging behavior
-⋮----
-// testnet: true,
-⋮----
-// wsClient.on('message', (data) => {
-//   console.log('raw message received ', JSON.stringify(data, null, 2));
-// });
-⋮----
-function onUserDataEvent(data: WsUserDataEvents)
-⋮----
-// the market denotes which API category it came from
-// if (data.wsMarket.includes('spot')) {
-⋮----
-// or use a type guard, if one exists (PRs welcome)
-⋮----
-// The wsKey can be parsed to determine the type of message (what websocket it came from)
-// if (!Array.isArray(data) && data.wsKey.includes('userData')) {
-//   return onUserDataEvent(data);
-// }
-⋮----
-// or use a type guard if available
-⋮----
-// response to command sent via WS stream (e.g LIST_SUBSCRIPTIONS)
-⋮----
-// This is a good place to check your own state is still in sync with the account state on the exchange, in case any events were missed while the library was reconnecting:
-// - fetch balances
-// - fetch positions
-// - fetch orders
-⋮----
-/**
-   * This example demonstrates subscribing to the user data stream via the
-   * listen key workflow.
-   *
-   * Note: the listen key workflow is deprecated for "spot" markets. Use the
-   * WebSocket API `userDataStream.subscribe` workflow instead. See `subscribeUserDataStream()` in the WebsocketAPIClient.
-   *
-   * Each method below opens a dedicated WS connection attached to an automatically
-   * fetched listen key (a session for your user data stream).
-   *
-   * Once subscribed, you don't need to do anything else. Listen-key keep-alive, refresh, reconnects, etc are all automatically handled by the SDK.
-   */
-⋮----
-/**
-   * Note: for spot markets, the listen key workflow is deprecated. Use the
-   * WebSocket API `userDataStream.subscribe` workflow instead. See `subscribeUserDataStream()` in the WebsocketAPIClient.
-   */
-// Spot: see ws-userdata-wsapi.ts for WebsocketAPIClient.subscribeUserDataStream().
-// Margin (eligible accounts):
-// await wsClient.subscribeMarginUserDataStreamWithToken();
-// await wsClient.subscribeMarginUserDataStreamWithToken({ isIsolated: true, symbol: 'BTCUSDC' });
-⋮----
-/**
-   * Futures
-   */
-⋮----
-// Example 5: usdm futures
-⋮----
-// Example 6: coinm futures
-⋮----
-// Example 7: portfolio margin
-⋮----
-// Example 8: portfolio margin pro
-⋮----
-// after 15 seconds, kill user data connections one by one (or all at once)
-⋮----
-// console.log('killing all connections at once');
-// wsClient.closeAll();
-⋮----
-// or:
-⋮----
-// console.log('killing all connections');
-// wsClient.closeAll();
-// Example 5: usdm futures
-⋮----
-// Example 6: coinm futures
-⋮----
-// // Example 7: portfolio margin
-// wsClient.unsubscribePortfolioMarginUserDataStream();
-// // Example 8: portfolio margin pro
-// wsClient.unsubscribePortfolioMarginUserDataStream(
-//   'portfolioMarginProUserData',
-// );
-⋮----
-// after 20 seconds, list the remaining open connections
-
-================
-File: examples/WebSockets/Private(userdata)/ws-userdata-wsapi-margin.ts
-================
-/* eslint-disable @typescript-eslint/no-unused-vars */
-// or
-// import { WebsocketAPIClient, WebsocketClient, WS_KEY_MAP } from 'binance';
-// or
-// const { WebsocketAPIClient, WebsocketClient, WS_KEY_MAP } = require('binance');
-⋮----
-import {
-  DefaultLogger,
-  isWsFormattedFuturesUserDataEvent,
-  isWsFormattedSpotBalanceUpdate,
-  isWsFormattedSpotOutboundAccountPosition,
-  isWsFormattedSpotUserDataEvent,
-  isWsFormattedUserDataEvent,
-  WebsocketAPIClient,
-  WebsocketClient,
-  WS_KEY_MAP,
-} from '../../../src';
-⋮----
-/**
- * Note: the WebSocket API is fastest with Ed25519 keys. HMAC & RSA will
- * require each command to be individually signed.
- *
- * Check the rest-private-ed25519.md in this folder for more guidance
- * on preparing this Ed25519 API key.
- */
-⋮----
-// returned by binance, generated using the publicKey (above)
-// const key = 'BVv39ATnIme5TTZRcC3I04C3FqLVM7vCw3Hf7mMT7uu61nEZK8xV1V5dmhf9kifm';
-// Your Ed25519 private key is passed as the "secret"
-// const secret = privateKey;
-⋮----
-function attachEventHandlers<TWSClient extends WebsocketClient>(
-  wsClient: TWSClient,
-): void
-⋮----
-/**
-   * General event handlers for monitoring the WebsocketClient
-   */
-⋮----
-// Raw events received from binance, as is:
-⋮----
-// console.log('raw message received ', JSON.stringify(data));
-⋮----
-// Formatted events from the built-in beautifier, with fully readable property names and parsed floats:
-⋮----
-// We've included type guards for many events, especially on the user data stream, to help easily
-// identify events using simple `if` checks.
-//
-// Use `if` checks to narrow down specific events from the user data stream
-⋮----
-//// More general handlers, if you prefer:
-⋮----
-// Any user data event in spot:
-⋮----
-// Any user data event in futures:
-⋮----
-// Any user data event on any market (spot + futures)
-⋮----
-// Formatted user data events also have a dedicated event handler, but that's optional and no different to the above
-// wsClient.on('formattedUserDataMessage', (data) => {
-//   if (isWsFormattedSpotOutboundAccountPosition(data)) {
-//     return;
-//     // console.log(
-//     //   'formattedUserDataMessage->isWsFormattedSpotOutboundAccountPosition: ',
-//     //   data,
-//     // );
-//   }
-//   if (isWsFormattedSpotBalanceUpdate(data)) {
-//     return console.log(
-//       'formattedUserDataMessage->isWsFormattedSpotBalanceUpdate: ',
-//       data,
-//     );
-//   }
-//   console.log('formattedUserDataMessage: ', data);
-// });
-⋮----
-// console.log('ws response: ', JSON.stringify(data));
-⋮----
-async function main()
-⋮----
-// Optional, hook and customise logging behavior
-⋮----
-// Enforce testnet ws connections, regardless of supplied wsKey:
-// testnet: true,
-⋮----
-// Note: unless you set this to false, the SDK will automatically call
-// the `subscribeUserDataStream()` method again if reconnected (if you called it before):
-// resubscribeUserDataStreamAfterReconnect: true,
-⋮----
-// If you want your own event handlers instead of the default ones with logs, disable this setting and see the `attachEventHandlers` example below:
-⋮----
-logger, // Optional: inject a custom logger, especially to see trace events
-⋮----
-// Attach your own event handlers to process incoming events
-// You may want to disable the default ones to avoid unnecessary logs (via attachEventListeners:false, above)
-⋮----
-// Optional, if you see RECV Window errors, you can use this to manage time issues.
-// ! However, make sure you sync your system clock first!
-// https://github.com/tiagosiebler/awesome-crypto-examples/wiki/Timestamp-for-this-request-is-outside-of-the-recvWindow
-// wsClient.setTimeOffsetMs(-5000);
-⋮----
-// Note: unless you set resubscribeUserDataStreamAfterReconnect to false, the SDK will
-// automatically call this method again if reconnected,
-⋮----
-// The `marginUserData` wsKey will connect to the cross margin Websocket API on Binance.
-⋮----
-// Cross margin by default. For isolated margin use:
-// { isIsolated: true, symbol: 'BTCUSDT' },
-⋮----
-// To stop all subscriptions and token renewal:
-// await wsClient.unsubscribeUserDataStream(WS_KEY_MAP.marginUserData);
-// To stop an isolated scope only:
-// await wsClient.getWSClient().unsubscribeMarginUserDataStreamWithToken({ isIsolated: true, symbol: 'BTCUSDT' });
-⋮----
-// Start executing the example workflow
 
 ================
 File: examples/WebSockets/WS-API/ws-api-client.ts
@@ -3856,6 +3575,282 @@ min-release-age=30
 save-exact=true
 
 ================
+File: .nvmrc
+================
+v24.22.3
+
+================
+File: examples/WebSockets/Private(userdata)/ws-userdata-connection-safety.ts
+================
+import {
+  DefaultLogger,
+  isWsFormattedFuturesUserDataEvent,
+  isWsFormattedSpotUserDataEvent,
+  isWsFormattedSpotUserDataExecutionReport,
+  isWsFormattedUserDataEvent,
+  WebsocketAPIClient,
+  WS_KEY_MAP,
+  WsUserDataEvents,
+} from '../../../src/index';
+⋮----
+// or
+// import { DefaultLogger, WebsocketClient } from 'binance';
+⋮----
+/**
+ * This extended example for using the user data stream demonstrates one way to handle failures in the first connection attempt of the user data stream.
+ * In most cases this is overkill!
+ */
+⋮----
+// optionally block some silly logs from showing in the logger
+⋮----
+// Optional, hook and customise logging behavior
+⋮----
+// wsClient.on('message', (data) => {
+//   console.log('raw message received ', JSON.stringify(data, null, 2));
+// });
+⋮----
+function onUserDataEvent(data: WsUserDataEvents)
+⋮----
+// the market denotes which API category it came from
+// if (data.wsMarket.includes('spot')) {
+⋮----
+// or use a type guard, if one exists (PRs welcome)
+⋮----
+// The wsKey can be parsed to determine the type of message (what websocket it came from)
+// if (!Array.isArray(data) && (data.wsKey.includes('userData') || data.wsKey === WS_KEY_MAP.mainWSAPI)) {
+//   return onUserDataEvent(data);
+// }
+⋮----
+// or use a type guard if available
+⋮----
+// response to command sent via WS stream (e.g LIST_SUBSCRIPTIONS)
+⋮----
+// Note: manually re-subscribing like this may only be needed if the FIRST user data connection attempt failed
+// Capture exceptions using the error event, and handle this.
+⋮----
+// Margin: see ws-userdata-wsapi-margin.ts
+// await wsApiClient.subscribeUserDataStream(WS_KEY_MAP.marginUserData);
+
+================
+File: examples/WebSockets/Private(userdata)/ws-userdata-listenkey.ts
+================
+// or
+// import {
+//   DefaultLogger,
+//   isWsFormattedFuturesUserDataEvent,
+//   isWsFormattedSpotUserDataEvent,
+//   isWsFormattedSpotUserDataExecutionReport,
+//   isWsFormattedUserDataEvent,
+//   WebsocketClient,
+//   WsUserDataEvents,
+// } from 'binance';
+⋮----
+import {
+  DefaultLogger,
+  isWsFormattedFuturesUserDataEvent,
+  isWsFormattedSpotUserDataEvent,
+  isWsFormattedSpotUserDataExecutionReport,
+  isWsFormattedUserDataEvent,
+  WebsocketClient,
+  WsConnectionStateEnum,
+  WsUserDataEvents,
+} from '../../../src/index';
+⋮----
+// Optional, hook and customise logging behavior
+⋮----
+// testnet: true,
+⋮----
+// wsClient.on('message', (data) => {
+//   console.log('raw message received ', JSON.stringify(data, null, 2));
+// });
+⋮----
+function onUserDataEvent(data: WsUserDataEvents)
+⋮----
+// the market denotes which API category it came from
+// if (data.wsMarket.includes('spot')) {
+⋮----
+// or use a type guard, if one exists (PRs welcome)
+⋮----
+// The wsKey can be parsed to determine the type of message (what websocket it came from)
+// if (!Array.isArray(data) && data.wsKey.includes('userData')) {
+//   return onUserDataEvent(data);
+// }
+⋮----
+// or use a type guard if available
+⋮----
+// response to command sent via WS stream (e.g LIST_SUBSCRIPTIONS)
+⋮----
+// This is a good place to check your own state is still in sync with the account state on the exchange, in case any events were missed while the library was reconnecting:
+// - fetch balances
+// - fetch positions
+// - fetch orders
+⋮----
+/**
+   * This example demonstrates subscribing to the user data stream via the
+   * listen key workflow.
+   *
+   * Note: the listen key workflow is deprecated for "spot" markets. Use the
+   * WebSocket API `userDataStream.subscribe` workflow instead. See `subscribeUserDataStream()` in the WebsocketAPIClient.
+   *
+   * Each method below opens a dedicated WS connection attached to an automatically
+   * fetched listen key (a session for your user data stream).
+   *
+   * Once subscribed, you don't need to do anything else. Listen-key keep-alive, refresh, reconnects, etc are all automatically handled by the SDK.
+   */
+⋮----
+/**
+   * Note: for spot markets, the listen key workflow is deprecated. Use the
+   * WebSocket API `userDataStream.subscribe` workflow instead. See `subscribeUserDataStream()` in the WebsocketAPIClient.
+   */
+// Spot: see ws-userdata-wsapi.ts for WebsocketAPIClient.subscribeUserDataStream().
+// Margin: see ws-userdata-wsapi-margin.ts for WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.marginUserData).
+⋮----
+/**
+   * Futures
+   */
+⋮----
+// Example 5: usdm futures
+⋮----
+// Example 6: coinm futures
+⋮----
+// Example 7: portfolio margin
+⋮----
+// Example 8: portfolio margin pro
+⋮----
+// after 15 seconds, kill user data connections one by one (or all at once)
+⋮----
+// console.log('killing all connections at once');
+// wsClient.closeAll();
+⋮----
+// or:
+⋮----
+// console.log('killing all connections');
+// wsClient.closeAll();
+// Example 5: usdm futures
+⋮----
+// Example 6: coinm futures
+⋮----
+// // Example 7: portfolio margin
+// wsClient.unsubscribePortfolioMarginUserDataStream();
+// // Example 8: portfolio margin pro
+// wsClient.unsubscribePortfolioMarginUserDataStream(
+//   'portfolioMarginProUserData',
+// );
+⋮----
+// after 20 seconds, list the remaining open connections
+
+================
+File: examples/WebSockets/Private(userdata)/ws-userdata-wsapi-margin.ts
+================
+/* eslint-disable @typescript-eslint/no-unused-vars */
+// or
+// import { WebsocketAPIClient, WebsocketClient, WS_KEY_MAP } from 'binance';
+// or
+// const { WebsocketAPIClient, WebsocketClient, WS_KEY_MAP } = require('binance');
+⋮----
+import {
+  DefaultLogger,
+  isWsFormattedFuturesUserDataEvent,
+  isWsFormattedSpotBalanceUpdate,
+  isWsFormattedSpotOutboundAccountPosition,
+  isWsFormattedSpotUserDataEvent,
+  isWsFormattedUserDataEvent,
+  WebsocketAPIClient,
+  WebsocketClient,
+  WS_KEY_MAP,
+} from '../../../src';
+⋮----
+/**
+ * Note: the WebSocket API is fastest with Ed25519 keys. HMAC & RSA will
+ * require each command to be individually signed.
+ *
+ * Check the rest-private-ed25519.md in this folder for more guidance
+ * on preparing this Ed25519 API key.
+ */
+⋮----
+// returned by binance, generated using the publicKey (above)
+// const key = 'BVv39ATnIme5TTZRcC3I04C3FqLVM7vCw3Hf7mMT7uu61nEZK8xV1V5dmhf9kifm';
+// Your Ed25519 private key is passed as the "secret"
+// const secret = privateKey;
+⋮----
+function attachEventHandlers<TWSClient extends WebsocketClient>(
+  wsClient: TWSClient,
+): void
+⋮----
+/**
+   * General event handlers for monitoring the WebsocketClient
+   */
+⋮----
+// Raw events received from binance, as is:
+⋮----
+// console.log('raw message received ', JSON.stringify(data));
+⋮----
+// Formatted events from the built-in beautifier, with fully readable property names and parsed floats:
+⋮----
+// We've included type guards for many events, especially on the user data stream, to help easily
+// identify events using simple `if` checks.
+//
+// Use `if` checks to narrow down specific events from the user data stream
+⋮----
+//// More general handlers, if you prefer:
+⋮----
+// Any user data event in spot:
+⋮----
+// Any user data event in futures:
+⋮----
+// Any user data event on any market (spot + futures)
+⋮----
+// Formatted user data events also have a dedicated event handler, but that's optional and no different to the above
+// wsClient.on('formattedUserDataMessage', (data) => {
+//   if (isWsFormattedSpotOutboundAccountPosition(data)) {
+//     return;
+//     // console.log(
+//     //   'formattedUserDataMessage->isWsFormattedSpotOutboundAccountPosition: ',
+//     //   data,
+//     // );
+//   }
+//   if (isWsFormattedSpotBalanceUpdate(data)) {
+//     return console.log(
+//       'formattedUserDataMessage->isWsFormattedSpotBalanceUpdate: ',
+//       data,
+//     );
+//   }
+//   console.log('formattedUserDataMessage: ', data);
+// });
+⋮----
+// console.log('ws response: ', JSON.stringify(data));
+⋮----
+async function main()
+⋮----
+// Optional, hook and customise logging behavior
+⋮----
+// Enforce testnet ws connections, regardless of supplied wsKey:
+// testnet: true,
+⋮----
+// Note: unless you set this to false, the SDK will automatically call
+// the `subscribeUserDataStream()` method again if reconnected (if you called it before):
+// resubscribeUserDataStreamAfterReconnect: true,
+⋮----
+// If you want your own event handlers instead of the default ones with logs, disable this setting and see the `attachEventHandlers` example below:
+⋮----
+logger, // Optional: inject a custom logger, especially to see trace events
+⋮----
+// Attach your own event handlers to process incoming events
+// You may want to disable the default ones to avoid unnecessary logs (via attachEventListeners:false, above)
+⋮----
+// Optional, if you see RECV Window errors, you can use this to manage time issues.
+// ! However, make sure you sync your system clock first!
+// https://github.com/tiagosiebler/awesome-crypto-examples/wiki/Timestamp-for-this-request-is-outside-of-the-recvWindow
+// wsClient.setTimeOffsetMs(-5000);
+⋮----
+// Note: unless you set resubscribeUserDataStreamAfterReconnect to false, the SDK will
+// automatically call this method again if reconnected,
+⋮----
+// The `marginUserData` wsKey will connect to the cross margin Websocket API on Binance.
+⋮----
+// Start executing the example workflow
+
+================
 File: src/types/coin.ts
 ================
 import {
@@ -4014,1068 +4009,6 @@ export interface FuturesTransactionHistoryDownloadLink {
   expirationTimestamp: number;
   isExpired: boolean | null;
 }
-
-================
-File: src/websocket-api-client.ts
-================
-import {
-  ExchangeInfo,
-  MarginListenTokenParams,
-  SpotAmendKeepPriorityResult,
-  SpotExecutionRulesResponse,
-  SpotReferencePriceCalculationResponse,
-  SpotReferencePriceResult,
-} from './types/spot';
-import {
-  WSAPIResponse,
-  WSAPIUserDataListenKeyRequest,
-  WSAPIUserDataUnsubscribeRequest,
-} from './types/websockets/ws-api';
-import {
-  WSAPIAccountCommissionWSAPIRequest,
-  WSAPIAccountInformationRequest,
-  WSAPIAllOrderListsRequest,
-  WSAPIAllOrdersRequest,
-  WSAPIAvgPriceRequest,
-  WSAPIBlockTradesHistoricalRequest,
-  WSAPIExchangeInfoRequest,
-  WSAPIExecutionRulesRequest,
-  WSAPIFuturesAlgoOrderCancelRequest,
-  WSAPIFuturesOrderBookRequest,
-  WSAPIFuturesOrderCancelRequest,
-  WSAPIFuturesOrderModifyRequest,
-  WSAPIFuturesOrderStatusRequest,
-  WSAPIFuturesPositionRequest,
-  WSAPIFuturesPositionV2Request,
-  WSAPIFuturesTickerBookRequest,
-  WSAPIFuturesTickerPriceRequest,
-  WSAPIKlinesRequest,
-  WSAPIMyAllocationsRequest,
-  WSAPIMyPreventedMatchesRequest,
-  WSAPIMyTradesRequest,
-  WSAPINewFuturesAlgoOrderRequest,
-  WSAPINewFuturesOrderRequest,
-  WSAPINewSpotOrderRequest,
-  WSAPIOpenOrdersCancelAllRequest,
-  WSAPIOpenOrdersStatusRequest,
-  WSAPIOrderAmendKeepPriorityRequest,
-  WSAPIOrderBookRequest,
-  WSAPIOrderCancelReplaceRequest,
-  WSAPIOrderCancelRequest,
-  WSAPIOrderListCancelRequest,
-  WSAPIOrderListPlaceOCORequest,
-  WSAPIOrderListPlaceOPOCORequest,
-  WSAPIOrderListPlaceOPORequest,
-  WSAPIOrderListPlaceOTOCORequest,
-  WSAPIOrderListPlaceOTORequest,
-  WSAPIOrderListPlaceRequest,
-  WSAPIOrderListStatusRequest,
-  WSAPIOrderStatusRequest,
-  WSAPIOrderTestRequest,
-  WSAPIRecvWindowTimestamp,
-  WSAPIReferencePriceCalculationRequest,
-  WSAPIReferencePriceRequest,
-  WSAPISOROrderPlaceRequest,
-  WSAPISOROrderTestRequest,
-  WSAPITicker24hrRequest,
-  WSAPITickerBookRequest,
-  WSAPITickerPriceRequest,
-  WSAPITickerRequest,
-  WSAPITickerTradingDayRequest,
-  WSAPITradesAggregateRequest,
-  WSAPITradesHistoricalRequest,
-  WSAPITradesRecentRequest,
-} from './types/websockets/ws-api-requests';
-import {
-  WSAPIAccountCommission,
-  WSAPIAccountInformation,
-  WSAPIAggregateTrade,
-  WSAPIAllocation,
-  WSAPIAvgPrice,
-  WSAPIBlockTrade,
-  WSAPIBookTicker,
-  WSAPIFullTicker,
-  WSAPIFuturesAccountBalanceItem,
-  WSAPIFuturesAccountStatus,
-  WSAPIFuturesAlgoOrder,
-  WSAPIFuturesAlgoOrderCancelResponse,
-  WSAPIFuturesBookTicker,
-  WSAPIFuturesOrder,
-  WSAPIFuturesOrderBook,
-  WSAPIFuturesPosition,
-  WSAPIFuturesPositionV2,
-  WSAPIFuturesPriceTicker,
-  WSAPIKline,
-  WSAPIMiniTicker,
-  WSAPIOrder,
-  WSAPIOrderBook,
-  WSAPIOrderCancel,
-  WSAPIOrderCancelReplaceResponse,
-  WSAPIOrderListCancelResponse,
-  WSAPIOrderListPlaceResponse,
-  WSAPIOrderListStatusResponse,
-  WSAPIOrderTestResponse,
-  WSAPIOrderTestWithCommission,
-  WSAPIPreventedMatch,
-  WSAPIPriceTicker,
-  WSAPIRateLimit,
-  WSAPIServerTime,
-  WSAPISessionStatus,
-  WSAPISOROrderPlaceResponse,
-  WSAPISOROrderTestResponse,
-  WSAPISOROrderTestResponseWithCommission,
-  WSAPISpotOrderResponse,
-  WSAPITrade,
-} from './types/websockets/ws-api-responses';
-import { WSClientConfigurableOptions } from './types/websockets/ws-general';
-import { DefaultLogger } from './util/logger';
-import {
-  isWSAPIWsKey,
-  isWsEventStreamTerminatedRaw,
-  neverGuard,
-} from './util/typeGuards';
-import {
-  getTestnetWsKey,
-  WS_KEY_MAP,
-  WS_LOGGER_CATEGORY,
-  WSAPIWsKey,
-  WSAPIWsKeyFutures,
-  WSAPIWsKeyMain,
-  WsKey,
-} from './util/websockets/websocket-util';
-import { WSConnectedResult } from './util/websockets/WsStore.types';
-import { WebsocketClient } from './websocket-client';
-⋮----
-function getFuturesMarketWsKey(market: 'usdm' | 'coinm'): WSAPIWsKeyFutures
-⋮----
-/**
- * Configurable options specific to only the REST-like WebsocketAPIClient
- */
-export interface WSAPIClientConfigurableOptions {
-  /**
-   * Default: true
-   *
-   * If requestSubscribeUserDataStream() was used, automatically resubscribe if reconnected
-   */
-  resubscribeUserDataStreamAfterReconnect: boolean;
-
-  /**
-   * Default: 2 seconds
-   *
-   * Delay automatic userdata resubscribe by x seconds.
-   */
-  resubscribeUserDataStreamDelaySeconds: number;
-
-  /**
-   * Default: true
-   *
-   * Attach default event listeners, which will console log any high level
-   * events (opened/reconnecting/reconnected/etc).
-   *
-   * If you disable this, you should set your own event listeners
-   * on the embedded WS Client `wsApiClient.getWSClient().on(....)`.
-   */
-  attachEventListeners: boolean;
-
-  /**
-   * Default: false
-   *
-   * If true, suppress the latency warning when using HMAC/RSA keys, which require per-request signing and therefore may have higher latency than Ed25519 keys. This warning is only relevant if you are making WS API requests, and not relevant if you are only using the user data stream.
-   *
-   * If you are latency sensitive, consider using Ed25519 keys instead. For more information refer to the readme.
-   */
-  muteLatencyWarning: boolean;
-
-  /**
-   * Default: true
-   *
-   * If true, the SDK will proactively refresh the margin listen token before it expires, to help ensure a more seamless experience for users who want to maintain a continuous user data stream connection in margin mode.
-   */
-  keepMarginListenTokenRefreshed: boolean;
-}
-⋮----
-/**
-   * Default: true
-   *
-   * If requestSubscribeUserDataStream() was used, automatically resubscribe if reconnected
-   */
-⋮----
-/**
-   * Default: 2 seconds
-   *
-   * Delay automatic userdata resubscribe by x seconds.
-   */
-⋮----
-/**
-   * Default: true
-   *
-   * Attach default event listeners, which will console log any high level
-   * events (opened/reconnecting/reconnected/etc).
-   *
-   * If you disable this, you should set your own event listeners
-   * on the embedded WS Client `wsApiClient.getWSClient().on(....)`.
-   */
-⋮----
-/**
-   * Default: false
-   *
-   * If true, suppress the latency warning when using HMAC/RSA keys, which require per-request signing and therefore may have higher latency than Ed25519 keys. This warning is only relevant if you are making WS API requests, and not relevant if you are only using the user data stream.
-   *
-   * If you are latency sensitive, consider using Ed25519 keys instead. For more information refer to the readme.
-   */
-⋮----
-/**
-   * Default: true
-   *
-   * If true, the SDK will proactively refresh the margin listen token before it expires, to help ensure a more seamless experience for users who want to maintain a continuous user data stream connection in margin mode.
-   */
-⋮----
-/**
- * Used to track that a connection had an active user data stream before it disconnected.
- *
- * Note: This is not the same as the "listenKey" WS API workflow (the listenKey workflow is deprecated).
- *
- * This does not return a listen key. This also does not require a regular "ping" on the listen key.
- */
-interface ActiveUserDataStreamState {
-  subscribedAt: Date;
-  subscribeAttempt: number;
-  respawnTimeout?: ReturnType<typeof setTimeout>;
-  /**
-   * Timer to proactively refresh the listen key / token before it expires. Only intended for margin & futures user data streams.
-   */
-  refreshTimeout?: ReturnType<typeof setTimeout>;
-  /**
-   * Optional parameters, e.g. how isolated margin mode accepts a symbol to initiate a per-symbol stream
-   */
-  userDataStreamParameters?: unknown;
-}
-⋮----
-/**
-   * Timer to proactively refresh the listen key / token before it expires. Only intended for margin & futures user data streams.
-   */
-⋮----
-/**
-   * Optional parameters, e.g. how isolated margin mode accepts a symbol to initiate a per-symbol stream
-   */
-⋮----
-/**
- * This is a minimal Websocket API wrapper around the WebsocketClient.
- *
- * Some methods support passing in a custom "wsKey". This is a reference to which WS connection should
- * be used to transmit that message. This is only useful if you wish to use an alternative wss
- * domain that is supported by the SDK.
- *
- * Note: To use testnet, don't set the wsKey - use `testnet: true` in
- * the constructor instead.
- *
- * Note: You can also directly use the sendWSAPIRequest() method to make WS API calls, but some
- * may find the below methods slightly more intuitive.
- *
- * Refer to the WS API promises example for a more detailed example on using sendWSAPIRequest() directly:
- * https://github.com/tiagosiebler/binance/blob/master/examples/WebSockets/ws-api-raw-promises.ts#L108
- */
-export class WebsocketAPIClient
-⋮----
-/**
-   * Minimal state store around automating sticky "userDataStream.subscribe" sessions
-   */
-⋮----
-constructor(
-    options?: WSClientConfigurableOptions &
-      Partial<WSAPIClientConfigurableOptions>,
-    logger?: DefaultLogger,
-  )
-⋮----
-public getWSClient(): WebsocketClient
-⋮----
-public setTimeOffsetMs(newOffset: number): void
-⋮----
-public async disconnectAll(): Promise<void>
-⋮----
-/*
-   *
-   * SPOT - General requests
-   *
-   */
-⋮----
-/**
-   * Test connectivity to the WebSocket API
-   */
-testSpotConnectivity(wsKey?: WSAPIWsKeyMain): Promise<WSAPIResponse<object>>
-⋮----
-/**
-   * Test connectivity to the WebSocket API and get the current server time
-   */
-getSpotServerTime(
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIServerTime>>
-⋮----
-/**
-   * Query current exchange trading rules, rate limits, and symbol information
-   */
-getSpotExchangeInfo(
-    params?: WSAPIExchangeInfoRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<ExchangeInfo>>
-⋮----
-/*
-   *
-   * SPOT - Market data requests
-   *
-   */
-⋮----
-/**
-   * Get current order book
-   * Note: If you need to continuously monitor order book updates, consider using WebSocket Streams
-   */
-getSpotOrderBook(
-    params: WSAPIOrderBookRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIOrderBook>>
-⋮----
-/**
-   * Get recent trades
-   * Note: If you need access to real-time trading activity, consider using WebSocket Streams
-   */
-getSpotRecentTrades(
-    params: WSAPITradesRecentRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPITrade[]>>
-⋮----
-/**
-   * Get historical trades
-   * Note: If fromId is not specified, the most recent trades are returned
-   */
-getSpotHistoricalTrades(
-    params: WSAPITradesHistoricalRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPITrade[]>>
-⋮----
-/**
-   * Get historical block trades
-   */
-getSpotHistoricalBlockTrades(
-    params: WSAPIBlockTradesHistoricalRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIBlockTrade[]>>
-⋮----
-/**
-   * Get aggregate trades
-   * Note: An aggregate trade represents one or more individual trades that fill at the same time
-   */
-getSpotAggregateTrades(
-    params: WSAPITradesAggregateRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIAggregateTrade[]>>
-⋮----
-/**
-   * Get klines (candlestick bars)
-   * Note: If you need access to real-time kline updates, consider using WebSocket Streams
-   */
-getSpotKlines(
-    params: WSAPIKlinesRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIKline[]>>
-⋮----
-/**
-   * Get klines (candlestick bars) optimized for presentation
-   * Note: This request is similar to klines, having the same parameters and response
-   */
-getSpotUIKlines(
-    params: WSAPIKlinesRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIKline[]>>
-⋮----
-/**
-   * Get current average price for a symbol
-   */
-getSpotAveragePrice(
-    params: WSAPIAvgPriceRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIAvgPrice>>
-⋮----
-/**
-   * Query execution rules (e.g. PRICE_RANGE) for symbol(s) or by symbol status.
-   */
-getSpotExecutionRules(
-    params?: WSAPIExecutionRulesRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<SpotExecutionRulesResponse>>
-⋮----
-/**
-   * Query reference price for a symbol.
-   */
-getSpotReferencePrice(
-    params: WSAPIReferencePriceRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<SpotReferencePriceResult>>
-⋮----
-/**
-   * Query how reference price is calculated for a symbol.
-   */
-getSpotReferencePriceCalculation(
-    params: WSAPIReferencePriceCalculationRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<SpotReferencePriceCalculationResponse>>
-⋮----
-/**
-   * Get 24-hour rolling window price change statistics
-   * Note: If you need to continuously monitor trading statistics, consider using WebSocket Streams
-   */
-getSpot24hrTicker(
-    params?: WSAPITicker24hrRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<
-    WSAPIResponse<
-      WSAPIFullTicker | WSAPIMiniTicker | WSAPIFullTicker[] | WSAPIMiniTicker[]
-    >
-  >
-⋮----
-/**
-   * Get price change statistics for a trading day
-   */
-getSpotTradingDayTicker(
-    params: WSAPITickerTradingDayRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<
-    WSAPIResponse<
-      WSAPIFullTicker | WSAPIMiniTicker | WSAPIFullTicker[] | WSAPIMiniTicker[]
-    >
-  >
-⋮----
-/**
-   * Get rolling window price change statistics with a custom window
-   * Note: Window size precision is limited to 1 minute
-   */
-getSpotTicker(
-    params: WSAPITickerRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<
-    WSAPIResponse<
-      WSAPIFullTicker | WSAPIMiniTicker | WSAPIFullTicker[] | WSAPIMiniTicker[]
-    >
-  >
-⋮----
-/**
-   * Get the latest market price for a symbol
-   * Note: If you need access to real-time price updates, consider using WebSocket Streams
-   */
-getSpotSymbolPriceTicker(
-    params?: WSAPITickerPriceRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIPriceTicker | WSAPIPriceTicker[]>>
-⋮----
-/**
-   * Get the current best price and quantity on the order book
-   * Note: If you need access to real-time order book ticker updates, consider using WebSocket Streams
-   */
-getSpotSymbolOrderBookTicker(
-    params?: WSAPITickerBookRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIBookTicker | WSAPIBookTicker[]>>
-⋮----
-/*
-   *
-   * SPOT - Session authentication requests
-   *
-   * Note: authentication is automatic
-   *
-   */
-⋮----
-getSpotSessionStatus(
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPISessionStatus>>
-⋮----
-/*
-   *
-   * SPOT - Trading requests
-   *
-   */
-⋮----
-/**
-   * Submit a spot order
-   */
-submitNewSpotOrder(
-    params: WSAPINewSpotOrderRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPISpotOrderResponse>>
-⋮----
-/**
-   * Test order placement
-   * Note: Validates new order parameters and verifies your signature but does not send the order into the matching engine
-   */
-testSpotOrder(
-    params: WSAPIOrderTestRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<
-    WSAPIResponse<WSAPIOrderTestResponse | WSAPIOrderTestWithCommission>
-  >
-⋮----
-/**
-   * Check execution status of an order
-   * Note: If both orderId and origClientOrderId parameters are specified, only orderId is used
-   */
-getSpotOrderStatus(
-    params: WSAPIOrderStatusRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIOrder>>
-⋮----
-/**
-   * Cancel an active order
-   * Note: If both orderId and origClientOrderId parameters are specified, only orderId is used
-   */
-cancelSpotOrder(
-    params: WSAPIOrderCancelRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIOrderCancel>>
-⋮----
-/**
-   * Cancel an existing order and immediately place a new order
-   * Note: If both cancelOrderId and cancelOrigClientOrderId parameters are specified, only cancelOrderId is used
-   */
-cancelReplaceSpotOrder(
-    params: WSAPIOrderCancelReplaceRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIOrderCancelReplaceResponse>>
-⋮----
-/**
-   * Reduce the quantity of an existing open order.
-   *
-   * Read for more info: https://developers.binance.com/docs/binance-spot-api-docs/faqs/order_amend_keep_priority
-   */
-amendSpotOrderKeepPriority(
-    params: WSAPIOrderAmendKeepPriorityRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<SpotAmendKeepPriorityResult>>
-⋮----
-/**
-   * Query execution status of all open orders
-   * Note: If you need to continuously monitor order status updates, consider using WebSocket Streams
-   */
-getSpotOpenOrders(
-    params: WSAPIOpenOrdersStatusRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIOrder[]>>
-⋮----
-/**
-   * Cancel all open orders on a symbol
-   * Note: This includes orders that are part of an order list
-   */
-cancelAllSpotOpenOrders(
-    params: WSAPIOpenOrdersCancelAllRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<
-    WSAPIResponse<(WSAPIOrderCancel | WSAPIOrderListCancelResponse)[]>
-  >
-⋮----
-/**
-   * Place a new order list
-   * Note: This is a deprecated endpoint, consider using placeOCOOrderList instead
-   */
-placeSpotOrderList(
-    params: WSAPIOrderListPlaceRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIOrderListPlaceResponse>>
-⋮----
-/**
-   * Place a new OCO (One-Cancels-the-Other) order list
-   * Note: Activation of one order immediately cancels the other
-   */
-placeSpotOCOOrderList(
-    params: WSAPIOrderListPlaceOCORequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIOrderListPlaceResponse>>
-⋮----
-/**
-   * Place a new OTO (One-Triggers-the-Other) order list
-   * Note: The pending order is placed only when the working order is fully filled
-   */
-placeSpotOTOOrderList(
-    params: WSAPIOrderListPlaceOTORequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIOrderListPlaceResponse>>
-⋮----
-/**
-   * Place a new OTOCO (One-Triggers-One-Cancels-the-Other) order list
-   * Note: The pending orders are placed only when the working order is fully filled
-   */
-placeSpotOTOCOOrderList(
-    params: WSAPIOrderListPlaceOTOCORequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIOrderListPlaceResponse>>
-⋮----
-/**
-   * Place a new OPO (One-Pays-the-Other) order list
-   * Note: One order pays for the other - when the working order is filled, the pending order is placed
-   */
-placeSpotOPOOrderList(
-    params: WSAPIOrderListPlaceOPORequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIOrderListPlaceResponse>>
-⋮----
-/**
-   * Place a new OPOCO (One-Pays-One-Cancels-the-Other) order list
-   * Note: Combines OPO and OCO - working order pays for two pending orders, one cancels the other
-   */
-placeSpotOPOCOOrderList(
-    params: WSAPIOrderListPlaceOPOCORequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIOrderListPlaceResponse>>
-⋮----
-/**
-   * Check execution status of an order list
-   * Note: If both origClientOrderId and orderListId parameters are specified, only origClientOrderId is used
-   */
-getSpotOrderListStatus(
-    params: WSAPIOrderListStatusRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIOrderListStatusResponse>>
-⋮----
-/**
-   * Cancel an active order list
-   * Note: If both orderListId and listClientOrderId parameters are specified, only orderListId is used
-   */
-cancelSpotOrderList(
-    params: WSAPIOrderListCancelRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIOrderListCancelResponse>>
-⋮----
-/**
-   * Query execution status of all open order lists
-   * Note: If you need to continuously monitor order status updates, consider using WebSocket Streams
-   */
-getSpotOpenOrderLists(
-    params: WSAPIRecvWindowTimestamp,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIOrderListStatusResponse[]>>
-⋮----
-/**
-   * Place a new order using Smart Order Routing (SOR)
-   * Note: Only supports LIMIT and MARKET orders. quoteOrderQty is not supported
-   */
-placeSpotSOROrder(
-    params: WSAPISOROrderPlaceRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPISOROrderPlaceResponse>>
-⋮----
-/**
-   * Test new order creation and signature/recvWindow using Smart Order Routing (SOR)
-   * Note: Creates and validates a new order but does not send it into the matching engine
-   */
-testSpotSOROrder(
-    params: WSAPISOROrderTestRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<
-    WSAPIResponse<
-      WSAPISOROrderTestResponse | WSAPISOROrderTestResponseWithCommission
-    >
-  >
-⋮----
-/*
-   *
-   * SPOT - Account requests
-   *
-   */
-⋮----
-/**
-   * Query information about your account, including balances
-   * Note: Weight: 20
-   */
-getSpotAccountInformation(
-    params: WSAPIAccountInformationRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIAccountInformation>>
-⋮----
-/**
-   * Query your current unfilled order count for all intervals
-   * Note: Weight: 40
-   */
-getSpotOrderRateLimits(
-    params: WSAPIRecvWindowTimestamp,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIRateLimit[]>>
-⋮----
-/**
-   * Query information about all your orders – active, canceled, filled – filtered by time range
-   * Note: Weight: 20
-   */
-getSpotAllOrders(
-    params: WSAPIAllOrdersRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIOrder[]>>
-⋮----
-/**
-   * Query information about all your order lists, filtered by time range
-   * Note: Weight: 20
-   */
-getSpotAllOrderLists(
-    params: WSAPIAllOrderListsRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIOrderListStatusResponse[]>>
-⋮----
-/**
-   * Query information about all your trades, filtered by time range
-   * Note: Weight: 20
-   */
-getSpotMyTrades(
-    params: WSAPIMyTradesRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPITrade[]>>
-⋮----
-/**
-   * Displays the list of orders that were expired due to STP
-   * Note: Weight varies based on query type (2-20)
-   */
-getSpotPreventedMatches(
-    params: WSAPIMyPreventedMatchesRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIPreventedMatch[]>>
-⋮----
-/**
-   * Retrieves allocations resulting from SOR order placement
-   * Note: Weight: 20
-   */
-getSpotAllocations(
-    params: WSAPIMyAllocationsRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIAllocation[]>>
-⋮----
-/**
-   * Get current account commission rates
-   * Note: Weight: 20
-   */
-getSpotAccountCommission(
-    params: WSAPIAccountCommissionWSAPIRequest,
-    wsKey?: WSAPIWsKeyMain,
-  ): Promise<WSAPIResponse<WSAPIAccountCommission>>
-⋮----
-/*
-   *
-   * FUTURES - Market data requests
-   *
-   */
-⋮----
-/**
-   * Get current order book for futures
-   * Note: If you need to continuously monitor order book updates, consider using WebSocket Streams
-   */
-getFuturesOrderBook(
-    params: WSAPIFuturesOrderBookRequest,
-  ): Promise<WSAPIResponse<WSAPIFuturesOrderBook>>
-⋮----
-/**
-   * Get latest price for a futures symbol or symbols
-   * Note: If symbol is not provided, prices for all symbols will be returned
-   */
-getFuturesSymbolPriceTicker(
-    params?: WSAPIFuturesTickerPriceRequest,
-  ): Promise<
-    WSAPIResponse<WSAPIFuturesPriceTicker | WSAPIFuturesPriceTicker[]>
-  >
-⋮----
-/**
-   * Get best price/qty on the order book for a futures symbol or symbols
-   * Note: If symbol is not provided, bookTickers for all symbols will be returned
-   */
-getFuturesSymbolOrderBookTicker(
-    params?: WSAPIFuturesTickerBookRequest,
-  ): Promise<WSAPIResponse<WSAPIFuturesBookTicker | WSAPIFuturesBookTicker[]>>
-⋮----
-/*
-   *
-   * FUTURES - Trading requests
-   *
-   */
-⋮----
-/**
-   * Submit a futures order
-   *
-   * This endpoint is used for both USDM and COINM futures.
-   */
-submitNewFuturesOrder(
-    market: 'usdm' | 'coinm',
-    params: WSAPINewFuturesOrderRequest,
-  ): Promise<WSAPIResponse<WSAPIFuturesOrder>>
-⋮----
-/**
-   * Modify an existing futures order
-   *
-   * This endpoint is used for both USDM and COINM futures.
-   */
-modifyFuturesOrder(
-    market: 'usdm' | 'coinm',
-    params: WSAPIFuturesOrderModifyRequest,
-  ): Promise<WSAPIResponse<WSAPIFuturesOrder>>
-⋮----
-/**
-   * Cancel a futures order
-   *
-   * This endpoint is used for both USDM and COINM futures.
-   */
-cancelFuturesOrder(
-    market: 'usdm' | 'coinm',
-    params: WSAPIFuturesOrderCancelRequest,
-  ): Promise<WSAPIResponse<WSAPIFuturesOrder>>
-⋮----
-/**
-   * Query futures order status
-   *
-   * This endpoint is used for both USDM and COINM futures.
-   */
-getFuturesOrderStatus(
-    market: 'usdm' | 'coinm',
-    params: WSAPIFuturesOrderStatusRequest,
-  ): Promise<WSAPIResponse<WSAPIFuturesOrder>>
-⋮----
-/**
-   * Get current position information (V2)
-   * Note: Only symbols that have positions or open orders will be returned
-   */
-getFuturesPositionV2(
-    params: WSAPIFuturesPositionV2Request,
-  ): Promise<WSAPIResponse<WSAPIFuturesPositionV2[]>>
-⋮----
-/**
-   * Get current position information
-   * Note: Only symbols that have positions or open orders will be returned
-   *
-   * This endpoint is used for both USDM and COINM futures.
-   */
-getFuturesPosition(
-    market: 'usdm' | 'coinm',
-    params: WSAPIFuturesPositionRequest,
-  ): Promise<WSAPIResponse<WSAPIFuturesPosition[]>>
-⋮----
-/**
-   * Send in a new algo order
-   *
-   * Ref: https://developers.binance.com/docs/derivatives/usds-margined-futures/trade/websocket-api/New-Algo-Order
-   */
-submitNewFuturesAlgoOrder(
-    params: WSAPINewFuturesAlgoOrderRequest,
-  ): Promise<WSAPIResponse<WSAPIFuturesAlgoOrder>>
-⋮----
-/**
-   * Cancel an active algo order.
-   *
-   * Ref: https://developers.binance.com/docs/derivatives/usds-margined-futures/trade/websocket-api/Cancel-Algo-Order
-   * @param params
-   */
-cancelFuturesAlgoOrder(
-    params: WSAPIFuturesAlgoOrderCancelRequest,
-  ): Promise<WSAPIResponse<WSAPIFuturesAlgoOrderCancelResponse>>
-⋮----
-/*
-   *
-   * FUTURES - Account requests
-   *
-   */
-⋮----
-/**
-   * Get account balance information (V2)
-   * Note: Returns balance information for all assets
-   */
-getFuturesAccountBalanceV2(
-    params: WSAPIRecvWindowTimestamp,
-  ): Promise<WSAPIResponse<WSAPIFuturesAccountBalanceItem[]>>
-⋮----
-/**
-   * Get account balance information
-   * Note: Returns balance information for all assets
-   *
-   * This endpoint is used for both USDM and COINM futures.
-   */
-getFuturesAccountBalance(
-    market: 'usdm' | 'coinm',
-    params: WSAPIRecvWindowTimestamp,
-  ): Promise<WSAPIResponse<WSAPIFuturesAccountBalanceItem[]>>
-⋮----
-/**
-   * Get account information (V2)
-   * Note: Returns detailed account information including positions and assets
-   */
-getFuturesAccountStatusV2(
-    params: WSAPIRecvWindowTimestamp,
-  ): Promise<WSAPIResponse<WSAPIFuturesAccountStatus>>
-⋮----
-/**
-   * Get account information
-   * Note: Returns detailed account information including positions and assets
-   *
-   * This endpoint is used for both USDM and COINM futures.
-   */
-getFuturesAccountStatus(
-    market: 'usdm' | 'coinm',
-    params: WSAPIRecvWindowTimestamp,
-  ): Promise<WSAPIResponse<WSAPIFuturesAccountStatus>>
-⋮----
-/*
-   *
-   * User data stream requests
-   *
-   */
-⋮----
-/**
-   * Start the user data stream for an apiKey (passed as param).
-   *
-   * Note: for "Spot" markets, the listenKey workflow is deprecated, use `subscribeUserDataStream()` instead.
-   *
-   * @param params
-   * @param wsKey
-   * @returns listenKey
-   */
-startUserDataStreamForKey(
-    params: { apiKey: string },
-    wsKey: WSAPIWsKey = WS_KEY_MAP.mainWSAPI,
-  ): Promise<WSAPIResponse<{ listenKey: string }>>
-⋮----
-/**
-   * Attempt to "ping" a listen key.
-   *
-   * Note: for "Spot" markets, the listenKey workflow is deprecated, use `subscribeUserDataStream()` instead.
-   *
-   * @param params
-   * @param wsKey
-   * @returns
-   */
-pingUserDataStreamForKey(
-    params: WSAPIUserDataListenKeyRequest,
-    wsKey: WSAPIWsKey = WS_KEY_MAP.mainWSAPI,
-  ): Promise<WSAPIResponse<object>>
-⋮----
-/**
-   * Stop the user data stream listen key.
-   *
-   * @param params
-   * @param wsKey
-   * @returns
-   */
-stopUserDataStreamForKey(
-    params: WSAPIUserDataListenKeyRequest,
-    wsKey: WSAPIWsKey = WS_KEY_MAP.mainWSAPI,
-  ): Promise<WSAPIResponse<object>>
-⋮----
-/**
-   * Consolidated method to clear any timers related to user data stream subscriptions for a given wsKey, if found.
-   *
-   * @param wsKey
-   */
-clearUserDataStreamTimers(wsKey: WSAPIWsKey)
-⋮----
-// Just in case the refresh timer is still running
-// Harmless given one connection, but still unnecessary
-⋮----
-/**
-   * Subscribe to Spot user data without listen keys. Ed25519 uses session.logon
-   * and userDataStream.subscribe; HMAC/RSA uses userDataStream.subscribe.signature.
-   * Margin uses listen tokens; pass marginParams for an isolated symbol, and use
-   * getWSClient().unsubscribeMarginUserDataStreamWithToken(marginParams) to stop it.
-   *
-   * If reconnected, this will automatically resubscribe unless you unsubscribe manually.
-   */
-async subscribeUserDataStream(
-    wsKey: WSAPIWsKey,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    isRefreshingToken: boolean = false,
-    marginParams: MarginListenTokenParams = {},
-  ): Promise<WSAPIResponse<object> | WSConnectedResult | undefined>
-⋮----
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-⋮----
-// User data stream works differently for margin, since Feb 2026, via a listen token mechanic
-⋮----
-// for Ed25519 keys, no signature is needed, we should already be authenticated in session
-⋮----
-// for HMAC & RSA keys, request will be signed and sent to a dedicated topic
-⋮----
-// Used to track whether this connection had the general "userDataStream.subscribe" called.
-// Used as part of `resubscribeUserDataStreamAfterReconnect` to know which connections to resub.
-⋮----
-/**
-   * Unsubscribe from the user data stream subscription on the currently authenticated connection.
-   *
-   * If reconnected, this will also stop it from automatically resubscribing after reconnect.
-   */
-unsubscribeUserDataStream(
-    wsKey: WSAPIWsKey,
-    params?: WSAPIUserDataUnsubscribeRequest,
-  ): Promise<WSAPIResponse<object> | undefined>
-⋮----
-/**
-   *
-   *
-   *
-   *
-   *
-   *
-   *
-   * Private methods for handling some of the convenience/automation provided by the WS API Client
-   *
-   *
-   *
-   *
-   *
-   *
-   *
-   */
-⋮----
-private setupOptionalEventListeners()
-⋮----
-/**
-       * General event handlers for monitoring the WebsocketClient
-       */
-⋮----
-// Blind JSON.stringify can fail on circular references
-⋮----
-// JSON.stringify({ ...data, target: 'WebSocket' }),
-⋮----
-private setupRequiredEventListeners()
-⋮----
-/**
-     * Required event handlers for handling automatic resubscribe to user data stream after reconnect, etc
-     */
-⋮----
-// Handle notification that user data stream has been terminated (e.g. due to expired listen token) and attempt to automatically resubscribe with new token
-// Designed around margin mode mechanics: https://developers.binance.com/docs/margin_trading/trade-data-stream#response-example-1
-⋮----
-// Margin token lifecycle is managed by the underlying WebsocketClient.
-⋮----
-// console.log(new Date(), 'ws message received: ', data);
-⋮----
-private setupSignMechanic()
-⋮----
-private async tryResubscribeUserDataStream(
-    wsKey: WSAPIWsKey,
-    isRefreshingToken: boolean,
-  )
-⋮----
-// Just in case the refresh timer is still running
-⋮----
-private getSubscribedUserDataStreamState(wsKey: WSAPIWsKey)
-⋮----
-private handleWSCloseEvent(params: { wsKey: WsKey })
-⋮----
-// Not a WS API connection
-⋮----
-private handleWSReconnectedEvent(params: { wsKey: WsKey })
-⋮----
-// Not a WS API connection
-⋮----
-// No record of ever subscribing to user data stream on this connection, so no need to resubscribe
-⋮----
-// Clear token refresh timer, just in case. No need on a dead & potentially respawning connection
-⋮----
-// Feature enabled
-⋮----
-// Delay existing timer, if exists
-⋮----
-// Queue resubscribe workflow
-
-================
-File: .nvmrc
-================
-v24.22.3
 
 ================
 File: docs/BINANCE_SDK_QUICKSTART_GUIDE.md
@@ -8389,6 +7322,1058 @@ export type WSAPISpotOrderResponse =
   | WSAPISpotOrderFULL;
 
 ================
+File: src/websocket-api-client.ts
+================
+import {
+  ExchangeInfo,
+  SpotAmendKeepPriorityResult,
+  SpotExecutionRulesResponse,
+  SpotReferencePriceCalculationResponse,
+  SpotReferencePriceResult,
+} from './types/spot';
+import {
+  WSAPIResponse,
+  WSAPIUserDataListenKeyRequest,
+} from './types/websockets/ws-api';
+import {
+  WSAPIAccountCommissionWSAPIRequest,
+  WSAPIAccountInformationRequest,
+  WSAPIAllOrderListsRequest,
+  WSAPIAllOrdersRequest,
+  WSAPIAvgPriceRequest,
+  WSAPIBlockTradesHistoricalRequest,
+  WSAPIExchangeInfoRequest,
+  WSAPIExecutionRulesRequest,
+  WSAPIFuturesAlgoOrderCancelRequest,
+  WSAPIFuturesOrderBookRequest,
+  WSAPIFuturesOrderCancelRequest,
+  WSAPIFuturesOrderModifyRequest,
+  WSAPIFuturesOrderStatusRequest,
+  WSAPIFuturesPositionRequest,
+  WSAPIFuturesPositionV2Request,
+  WSAPIFuturesTickerBookRequest,
+  WSAPIFuturesTickerPriceRequest,
+  WSAPIKlinesRequest,
+  WSAPIMyAllocationsRequest,
+  WSAPIMyPreventedMatchesRequest,
+  WSAPIMyTradesRequest,
+  WSAPINewFuturesAlgoOrderRequest,
+  WSAPINewFuturesOrderRequest,
+  WSAPINewSpotOrderRequest,
+  WSAPIOpenOrdersCancelAllRequest,
+  WSAPIOpenOrdersStatusRequest,
+  WSAPIOrderAmendKeepPriorityRequest,
+  WSAPIOrderBookRequest,
+  WSAPIOrderCancelReplaceRequest,
+  WSAPIOrderCancelRequest,
+  WSAPIOrderListCancelRequest,
+  WSAPIOrderListPlaceOCORequest,
+  WSAPIOrderListPlaceOPOCORequest,
+  WSAPIOrderListPlaceOPORequest,
+  WSAPIOrderListPlaceOTOCORequest,
+  WSAPIOrderListPlaceOTORequest,
+  WSAPIOrderListPlaceRequest,
+  WSAPIOrderListStatusRequest,
+  WSAPIOrderStatusRequest,
+  WSAPIOrderTestRequest,
+  WSAPIRecvWindowTimestamp,
+  WSAPIReferencePriceCalculationRequest,
+  WSAPIReferencePriceRequest,
+  WSAPISOROrderPlaceRequest,
+  WSAPISOROrderTestRequest,
+  WSAPITicker24hrRequest,
+  WSAPITickerBookRequest,
+  WSAPITickerPriceRequest,
+  WSAPITickerRequest,
+  WSAPITickerTradingDayRequest,
+  WSAPITradesAggregateRequest,
+  WSAPITradesHistoricalRequest,
+  WSAPITradesRecentRequest,
+} from './types/websockets/ws-api-requests';
+import {
+  WSAPIAccountCommission,
+  WSAPIAccountInformation,
+  WSAPIAggregateTrade,
+  WSAPIAllocation,
+  WSAPIAvgPrice,
+  WSAPIBlockTrade,
+  WSAPIBookTicker,
+  WSAPIFullTicker,
+  WSAPIFuturesAccountBalanceItem,
+  WSAPIFuturesAccountStatus,
+  WSAPIFuturesAlgoOrder,
+  WSAPIFuturesAlgoOrderCancelResponse,
+  WSAPIFuturesBookTicker,
+  WSAPIFuturesOrder,
+  WSAPIFuturesOrderBook,
+  WSAPIFuturesPosition,
+  WSAPIFuturesPositionV2,
+  WSAPIFuturesPriceTicker,
+  WSAPIKline,
+  WSAPIMiniTicker,
+  WSAPIOrder,
+  WSAPIOrderBook,
+  WSAPIOrderCancel,
+  WSAPIOrderCancelReplaceResponse,
+  WSAPIOrderListCancelResponse,
+  WSAPIOrderListPlaceResponse,
+  WSAPIOrderListStatusResponse,
+  WSAPIOrderTestResponse,
+  WSAPIOrderTestWithCommission,
+  WSAPIPreventedMatch,
+  WSAPIPriceTicker,
+  WSAPIRateLimit,
+  WSAPIServerTime,
+  WSAPISessionStatus,
+  WSAPISOROrderPlaceResponse,
+  WSAPISOROrderTestResponse,
+  WSAPISOROrderTestResponseWithCommission,
+  WSAPISpotOrderResponse,
+  WSAPITrade,
+} from './types/websockets/ws-api-responses';
+import { WSClientConfigurableOptions } from './types/websockets/ws-general';
+import { DefaultLogger } from './util/logger';
+import {
+  isWSAPIWsKey,
+  isWsEventStreamTerminatedRaw,
+  neverGuard,
+} from './util/typeGuards';
+import {
+  getTestnetWsKey,
+  WS_KEY_MAP,
+  WS_LOGGER_CATEGORY,
+  WSAPIWsKey,
+  WSAPIWsKeyFutures,
+  WSAPIWsKeyMain,
+  WsKey,
+} from './util/websockets/websocket-util';
+import { WSConnectedResult } from './util/websockets/WsStore.types';
+import { WebsocketClient } from './websocket-client';
+⋮----
+function getFuturesMarketWsKey(market: 'usdm' | 'coinm'): WSAPIWsKeyFutures
+⋮----
+/**
+ * Configurable options specific to only the REST-like WebsocketAPIClient
+ */
+export interface WSAPIClientConfigurableOptions {
+  /**
+   * Default: true
+   *
+   * If requestSubscribeUserDataStream() was used, automatically resubscribe if reconnected
+   */
+  resubscribeUserDataStreamAfterReconnect: boolean;
+
+  /**
+   * Default: 2 seconds
+   *
+   * Delay automatic userdata resubscribe by x seconds.
+   */
+  resubscribeUserDataStreamDelaySeconds: number;
+
+  /**
+   * Default: true
+   *
+   * Attach default event listeners, which will console log any high level
+   * events (opened/reconnecting/reconnected/etc).
+   *
+   * If you disable this, you should set your own event listeners
+   * on the embedded WS Client `wsApiClient.getWSClient().on(....)`.
+   */
+  attachEventListeners: boolean;
+
+  /**
+   * Default: false
+   *
+   * If true, suppress the latency warning when using HMAC/RSA keys, which require per-request signing and therefore may have higher latency than Ed25519 keys. This warning is only relevant if you are making WS API requests, and not relevant if you are only using the user data stream.
+   *
+   * If you are latency sensitive, consider using Ed25519 keys instead. For more information refer to the readme.
+   */
+  muteLatencyWarning: boolean;
+
+  /**
+   * Default: true
+   *
+   * If true, the SDK will proactively refresh the margin listen token before it expires, to help ensure a more seamless experience for users who want to maintain a continuous user data stream connection in margin mode.
+   */
+  keepMarginListenTokenRefreshed: boolean;
+}
+⋮----
+/**
+   * Default: true
+   *
+   * If requestSubscribeUserDataStream() was used, automatically resubscribe if reconnected
+   */
+⋮----
+/**
+   * Default: 2 seconds
+   *
+   * Delay automatic userdata resubscribe by x seconds.
+   */
+⋮----
+/**
+   * Default: true
+   *
+   * Attach default event listeners, which will console log any high level
+   * events (opened/reconnecting/reconnected/etc).
+   *
+   * If you disable this, you should set your own event listeners
+   * on the embedded WS Client `wsApiClient.getWSClient().on(....)`.
+   */
+⋮----
+/**
+   * Default: false
+   *
+   * If true, suppress the latency warning when using HMAC/RSA keys, which require per-request signing and therefore may have higher latency than Ed25519 keys. This warning is only relevant if you are making WS API requests, and not relevant if you are only using the user data stream.
+   *
+   * If you are latency sensitive, consider using Ed25519 keys instead. For more information refer to the readme.
+   */
+⋮----
+/**
+   * Default: true
+   *
+   * If true, the SDK will proactively refresh the margin listen token before it expires, to help ensure a more seamless experience for users who want to maintain a continuous user data stream connection in margin mode.
+   */
+⋮----
+/**
+ * Used to track that a connection had an active user data stream before it disconnected.
+ *
+ * Note: This is not the same as the "listenKey" WS API workflow (the listenKey workflow is deprecated).
+ *
+ * This does not return a listen key. This also does not require a regular "ping" on the listen key.
+ */
+interface ActiveUserDataStreamState {
+  subscribedAt: Date;
+  subscribeAttempt: number;
+  respawnTimeout?: ReturnType<typeof setTimeout>;
+  /**
+   * Timer to proactively refresh the listen key / token before it expires. Only intended for margin & futures user data streams.
+   */
+  refreshTimeout?: ReturnType<typeof setTimeout>;
+  /**
+   * Optional parameters, e.g. how isolated margin mode accepts a symbol to initiate a per-symbol stream
+   */
+  userDataStreamParameters?: unknown;
+}
+⋮----
+/**
+   * Timer to proactively refresh the listen key / token before it expires. Only intended for margin & futures user data streams.
+   */
+⋮----
+/**
+   * Optional parameters, e.g. how isolated margin mode accepts a symbol to initiate a per-symbol stream
+   */
+⋮----
+/**
+ * This is a minimal Websocket API wrapper around the WebsocketClient.
+ *
+ * Some methods support passing in a custom "wsKey". This is a reference to which WS connection should
+ * be used to transmit that message. This is only useful if you wish to use an alternative wss
+ * domain that is supported by the SDK.
+ *
+ * Note: To use testnet, don't set the wsKey - use `testnet: true` in
+ * the constructor instead.
+ *
+ * Note: You can also directly use the sendWSAPIRequest() method to make WS API calls, but some
+ * may find the below methods slightly more intuitive.
+ *
+ * Refer to the WS API promises example for a more detailed example on using sendWSAPIRequest() directly:
+ * https://github.com/tiagosiebler/binance/blob/master/examples/WebSockets/ws-api-raw-promises.ts#L108
+ */
+export class WebsocketAPIClient
+⋮----
+/**
+   * Minimal state store around automating sticky "userDataStream.subscribe" sessions
+   */
+⋮----
+constructor(
+    options?: WSClientConfigurableOptions &
+      Partial<WSAPIClientConfigurableOptions>,
+    logger?: DefaultLogger,
+  )
+⋮----
+public getWSClient(): WebsocketClient
+⋮----
+public setTimeOffsetMs(newOffset: number): void
+⋮----
+public async disconnectAll(): Promise<void>
+⋮----
+/*
+   *
+   * SPOT - General requests
+   *
+   */
+⋮----
+/**
+   * Test connectivity to the WebSocket API
+   */
+testSpotConnectivity(wsKey?: WSAPIWsKeyMain): Promise<WSAPIResponse<object>>
+⋮----
+/**
+   * Test connectivity to the WebSocket API and get the current server time
+   */
+getSpotServerTime(
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIServerTime>>
+⋮----
+/**
+   * Query current exchange trading rules, rate limits, and symbol information
+   */
+getSpotExchangeInfo(
+    params?: WSAPIExchangeInfoRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<ExchangeInfo>>
+⋮----
+/*
+   *
+   * SPOT - Market data requests
+   *
+   */
+⋮----
+/**
+   * Get current order book
+   * Note: If you need to continuously monitor order book updates, consider using WebSocket Streams
+   */
+getSpotOrderBook(
+    params: WSAPIOrderBookRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIOrderBook>>
+⋮----
+/**
+   * Get recent trades
+   * Note: If you need access to real-time trading activity, consider using WebSocket Streams
+   */
+getSpotRecentTrades(
+    params: WSAPITradesRecentRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPITrade[]>>
+⋮----
+/**
+   * Get historical trades
+   * Note: If fromId is not specified, the most recent trades are returned
+   */
+getSpotHistoricalTrades(
+    params: WSAPITradesHistoricalRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPITrade[]>>
+⋮----
+/**
+   * Get historical block trades
+   */
+getSpotHistoricalBlockTrades(
+    params: WSAPIBlockTradesHistoricalRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIBlockTrade[]>>
+⋮----
+/**
+   * Get aggregate trades
+   * Note: An aggregate trade represents one or more individual trades that fill at the same time
+   */
+getSpotAggregateTrades(
+    params: WSAPITradesAggregateRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIAggregateTrade[]>>
+⋮----
+/**
+   * Get klines (candlestick bars)
+   * Note: If you need access to real-time kline updates, consider using WebSocket Streams
+   */
+getSpotKlines(
+    params: WSAPIKlinesRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIKline[]>>
+⋮----
+/**
+   * Get klines (candlestick bars) optimized for presentation
+   * Note: This request is similar to klines, having the same parameters and response
+   */
+getSpotUIKlines(
+    params: WSAPIKlinesRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIKline[]>>
+⋮----
+/**
+   * Get current average price for a symbol
+   */
+getSpotAveragePrice(
+    params: WSAPIAvgPriceRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIAvgPrice>>
+⋮----
+/**
+   * Query execution rules (e.g. PRICE_RANGE) for symbol(s) or by symbol status.
+   */
+getSpotExecutionRules(
+    params?: WSAPIExecutionRulesRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<SpotExecutionRulesResponse>>
+⋮----
+/**
+   * Query reference price for a symbol.
+   */
+getSpotReferencePrice(
+    params: WSAPIReferencePriceRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<SpotReferencePriceResult>>
+⋮----
+/**
+   * Query how reference price is calculated for a symbol.
+   */
+getSpotReferencePriceCalculation(
+    params: WSAPIReferencePriceCalculationRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<SpotReferencePriceCalculationResponse>>
+⋮----
+/**
+   * Get 24-hour rolling window price change statistics
+   * Note: If you need to continuously monitor trading statistics, consider using WebSocket Streams
+   */
+getSpot24hrTicker(
+    params?: WSAPITicker24hrRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<
+    WSAPIResponse<
+      WSAPIFullTicker | WSAPIMiniTicker | WSAPIFullTicker[] | WSAPIMiniTicker[]
+    >
+  >
+⋮----
+/**
+   * Get price change statistics for a trading day
+   */
+getSpotTradingDayTicker(
+    params: WSAPITickerTradingDayRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<
+    WSAPIResponse<
+      WSAPIFullTicker | WSAPIMiniTicker | WSAPIFullTicker[] | WSAPIMiniTicker[]
+    >
+  >
+⋮----
+/**
+   * Get rolling window price change statistics with a custom window
+   * Note: Window size precision is limited to 1 minute
+   */
+getSpotTicker(
+    params: WSAPITickerRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<
+    WSAPIResponse<
+      WSAPIFullTicker | WSAPIMiniTicker | WSAPIFullTicker[] | WSAPIMiniTicker[]
+    >
+  >
+⋮----
+/**
+   * Get the latest market price for a symbol
+   * Note: If you need access to real-time price updates, consider using WebSocket Streams
+   */
+getSpotSymbolPriceTicker(
+    params?: WSAPITickerPriceRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIPriceTicker | WSAPIPriceTicker[]>>
+⋮----
+/**
+   * Get the current best price and quantity on the order book
+   * Note: If you need access to real-time order book ticker updates, consider using WebSocket Streams
+   */
+getSpotSymbolOrderBookTicker(
+    params?: WSAPITickerBookRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIBookTicker | WSAPIBookTicker[]>>
+⋮----
+/*
+   *
+   * SPOT - Session authentication requests
+   *
+   * Note: authentication is automatic
+   *
+   */
+⋮----
+getSpotSessionStatus(
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPISessionStatus>>
+⋮----
+/*
+   *
+   * SPOT - Trading requests
+   *
+   */
+⋮----
+/**
+   * Submit a spot order
+   */
+submitNewSpotOrder(
+    params: WSAPINewSpotOrderRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPISpotOrderResponse>>
+⋮----
+/**
+   * Test order placement
+   * Note: Validates new order parameters and verifies your signature but does not send the order into the matching engine
+   */
+testSpotOrder(
+    params: WSAPIOrderTestRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<
+    WSAPIResponse<WSAPIOrderTestResponse | WSAPIOrderTestWithCommission>
+  >
+⋮----
+/**
+   * Check execution status of an order
+   * Note: If both orderId and origClientOrderId parameters are specified, only orderId is used
+   */
+getSpotOrderStatus(
+    params: WSAPIOrderStatusRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIOrder>>
+⋮----
+/**
+   * Cancel an active order
+   * Note: If both orderId and origClientOrderId parameters are specified, only orderId is used
+   */
+cancelSpotOrder(
+    params: WSAPIOrderCancelRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIOrderCancel>>
+⋮----
+/**
+   * Cancel an existing order and immediately place a new order
+   * Note: If both cancelOrderId and cancelOrigClientOrderId parameters are specified, only cancelOrderId is used
+   */
+cancelReplaceSpotOrder(
+    params: WSAPIOrderCancelReplaceRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIOrderCancelReplaceResponse>>
+⋮----
+/**
+   * Reduce the quantity of an existing open order.
+   *
+   * Read for more info: https://developers.binance.com/docs/binance-spot-api-docs/faqs/order_amend_keep_priority
+   */
+amendSpotOrderKeepPriority(
+    params: WSAPIOrderAmendKeepPriorityRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<SpotAmendKeepPriorityResult>>
+⋮----
+/**
+   * Query execution status of all open orders
+   * Note: If you need to continuously monitor order status updates, consider using WebSocket Streams
+   */
+getSpotOpenOrders(
+    params: WSAPIOpenOrdersStatusRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIOrder[]>>
+⋮----
+/**
+   * Cancel all open orders on a symbol
+   * Note: This includes orders that are part of an order list
+   */
+cancelAllSpotOpenOrders(
+    params: WSAPIOpenOrdersCancelAllRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<
+    WSAPIResponse<(WSAPIOrderCancel | WSAPIOrderListCancelResponse)[]>
+  >
+⋮----
+/**
+   * Place a new order list
+   * Note: This is a deprecated endpoint, consider using placeOCOOrderList instead
+   */
+placeSpotOrderList(
+    params: WSAPIOrderListPlaceRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIOrderListPlaceResponse>>
+⋮----
+/**
+   * Place a new OCO (One-Cancels-the-Other) order list
+   * Note: Activation of one order immediately cancels the other
+   */
+placeSpotOCOOrderList(
+    params: WSAPIOrderListPlaceOCORequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIOrderListPlaceResponse>>
+⋮----
+/**
+   * Place a new OTO (One-Triggers-the-Other) order list
+   * Note: The pending order is placed only when the working order is fully filled
+   */
+placeSpotOTOOrderList(
+    params: WSAPIOrderListPlaceOTORequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIOrderListPlaceResponse>>
+⋮----
+/**
+   * Place a new OTOCO (One-Triggers-One-Cancels-the-Other) order list
+   * Note: The pending orders are placed only when the working order is fully filled
+   */
+placeSpotOTOCOOrderList(
+    params: WSAPIOrderListPlaceOTOCORequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIOrderListPlaceResponse>>
+⋮----
+/**
+   * Place a new OPO (One-Pays-the-Other) order list
+   * Note: One order pays for the other - when the working order is filled, the pending order is placed
+   */
+placeSpotOPOOrderList(
+    params: WSAPIOrderListPlaceOPORequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIOrderListPlaceResponse>>
+⋮----
+/**
+   * Place a new OPOCO (One-Pays-One-Cancels-the-Other) order list
+   * Note: Combines OPO and OCO - working order pays for two pending orders, one cancels the other
+   */
+placeSpotOPOCOOrderList(
+    params: WSAPIOrderListPlaceOPOCORequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIOrderListPlaceResponse>>
+⋮----
+/**
+   * Check execution status of an order list
+   * Note: If both origClientOrderId and orderListId parameters are specified, only origClientOrderId is used
+   */
+getSpotOrderListStatus(
+    params: WSAPIOrderListStatusRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIOrderListStatusResponse>>
+⋮----
+/**
+   * Cancel an active order list
+   * Note: If both orderListId and listClientOrderId parameters are specified, only orderListId is used
+   */
+cancelSpotOrderList(
+    params: WSAPIOrderListCancelRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIOrderListCancelResponse>>
+⋮----
+/**
+   * Query execution status of all open order lists
+   * Note: If you need to continuously monitor order status updates, consider using WebSocket Streams
+   */
+getSpotOpenOrderLists(
+    params: WSAPIRecvWindowTimestamp,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIOrderListStatusResponse[]>>
+⋮----
+/**
+   * Place a new order using Smart Order Routing (SOR)
+   * Note: Only supports LIMIT and MARKET orders. quoteOrderQty is not supported
+   */
+placeSpotSOROrder(
+    params: WSAPISOROrderPlaceRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPISOROrderPlaceResponse>>
+⋮----
+/**
+   * Test new order creation and signature/recvWindow using Smart Order Routing (SOR)
+   * Note: Creates and validates a new order but does not send it into the matching engine
+   */
+testSpotSOROrder(
+    params: WSAPISOROrderTestRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<
+    WSAPIResponse<
+      WSAPISOROrderTestResponse | WSAPISOROrderTestResponseWithCommission
+    >
+  >
+⋮----
+/*
+   *
+   * SPOT - Account requests
+   *
+   */
+⋮----
+/**
+   * Query information about your account, including balances
+   * Note: Weight: 20
+   */
+getSpotAccountInformation(
+    params: WSAPIAccountInformationRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIAccountInformation>>
+⋮----
+/**
+   * Query your current unfilled order count for all intervals
+   * Note: Weight: 40
+   */
+getSpotOrderRateLimits(
+    params: WSAPIRecvWindowTimestamp,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIRateLimit[]>>
+⋮----
+/**
+   * Query information about all your orders – active, canceled, filled – filtered by time range
+   * Note: Weight: 20
+   */
+getSpotAllOrders(
+    params: WSAPIAllOrdersRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIOrder[]>>
+⋮----
+/**
+   * Query information about all your order lists, filtered by time range
+   * Note: Weight: 20
+   */
+getSpotAllOrderLists(
+    params: WSAPIAllOrderListsRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIOrderListStatusResponse[]>>
+⋮----
+/**
+   * Query information about all your trades, filtered by time range
+   * Note: Weight: 20
+   */
+getSpotMyTrades(
+    params: WSAPIMyTradesRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPITrade[]>>
+⋮----
+/**
+   * Displays the list of orders that were expired due to STP
+   * Note: Weight varies based on query type (2-20)
+   */
+getSpotPreventedMatches(
+    params: WSAPIMyPreventedMatchesRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIPreventedMatch[]>>
+⋮----
+/**
+   * Retrieves allocations resulting from SOR order placement
+   * Note: Weight: 20
+   */
+getSpotAllocations(
+    params: WSAPIMyAllocationsRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIAllocation[]>>
+⋮----
+/**
+   * Get current account commission rates
+   * Note: Weight: 20
+   */
+getSpotAccountCommission(
+    params: WSAPIAccountCommissionWSAPIRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<WSAPIAccountCommission>>
+⋮----
+/*
+   *
+   * FUTURES - Market data requests
+   *
+   */
+⋮----
+/**
+   * Get current order book for futures
+   * Note: If you need to continuously monitor order book updates, consider using WebSocket Streams
+   */
+getFuturesOrderBook(
+    params: WSAPIFuturesOrderBookRequest,
+  ): Promise<WSAPIResponse<WSAPIFuturesOrderBook>>
+⋮----
+/**
+   * Get latest price for a futures symbol or symbols
+   * Note: If symbol is not provided, prices for all symbols will be returned
+   */
+getFuturesSymbolPriceTicker(
+    params?: WSAPIFuturesTickerPriceRequest,
+  ): Promise<
+    WSAPIResponse<WSAPIFuturesPriceTicker | WSAPIFuturesPriceTicker[]>
+  >
+⋮----
+/**
+   * Get best price/qty on the order book for a futures symbol or symbols
+   * Note: If symbol is not provided, bookTickers for all symbols will be returned
+   */
+getFuturesSymbolOrderBookTicker(
+    params?: WSAPIFuturesTickerBookRequest,
+  ): Promise<WSAPIResponse<WSAPIFuturesBookTicker | WSAPIFuturesBookTicker[]>>
+⋮----
+/*
+   *
+   * FUTURES - Trading requests
+   *
+   */
+⋮----
+/**
+   * Submit a futures order
+   *
+   * This endpoint is used for both USDM and COINM futures.
+   */
+submitNewFuturesOrder(
+    market: 'usdm' | 'coinm',
+    params: WSAPINewFuturesOrderRequest,
+  ): Promise<WSAPIResponse<WSAPIFuturesOrder>>
+⋮----
+/**
+   * Modify an existing futures order
+   *
+   * This endpoint is used for both USDM and COINM futures.
+   */
+modifyFuturesOrder(
+    market: 'usdm' | 'coinm',
+    params: WSAPIFuturesOrderModifyRequest,
+  ): Promise<WSAPIResponse<WSAPIFuturesOrder>>
+⋮----
+/**
+   * Cancel a futures order
+   *
+   * This endpoint is used for both USDM and COINM futures.
+   */
+cancelFuturesOrder(
+    market: 'usdm' | 'coinm',
+    params: WSAPIFuturesOrderCancelRequest,
+  ): Promise<WSAPIResponse<WSAPIFuturesOrder>>
+⋮----
+/**
+   * Query futures order status
+   *
+   * This endpoint is used for both USDM and COINM futures.
+   */
+getFuturesOrderStatus(
+    market: 'usdm' | 'coinm',
+    params: WSAPIFuturesOrderStatusRequest,
+  ): Promise<WSAPIResponse<WSAPIFuturesOrder>>
+⋮----
+/**
+   * Get current position information (V2)
+   * Note: Only symbols that have positions or open orders will be returned
+   */
+getFuturesPositionV2(
+    params: WSAPIFuturesPositionV2Request,
+  ): Promise<WSAPIResponse<WSAPIFuturesPositionV2[]>>
+⋮----
+/**
+   * Get current position information
+   * Note: Only symbols that have positions or open orders will be returned
+   *
+   * This endpoint is used for both USDM and COINM futures.
+   */
+getFuturesPosition(
+    market: 'usdm' | 'coinm',
+    params: WSAPIFuturesPositionRequest,
+  ): Promise<WSAPIResponse<WSAPIFuturesPosition[]>>
+⋮----
+/**
+   * Send in a new algo order
+   *
+   * Ref: https://developers.binance.com/docs/derivatives/usds-margined-futures/trade/websocket-api/New-Algo-Order
+   */
+submitNewFuturesAlgoOrder(
+    params: WSAPINewFuturesAlgoOrderRequest,
+  ): Promise<WSAPIResponse<WSAPIFuturesAlgoOrder>>
+⋮----
+/**
+   * Cancel an active algo order.
+   *
+   * Ref: https://developers.binance.com/docs/derivatives/usds-margined-futures/trade/websocket-api/Cancel-Algo-Order
+   * @param params
+   */
+cancelFuturesAlgoOrder(
+    params: WSAPIFuturesAlgoOrderCancelRequest,
+  ): Promise<WSAPIResponse<WSAPIFuturesAlgoOrderCancelResponse>>
+⋮----
+/*
+   *
+   * FUTURES - Account requests
+   *
+   */
+⋮----
+/**
+   * Get account balance information (V2)
+   * Note: Returns balance information for all assets
+   */
+getFuturesAccountBalanceV2(
+    params: WSAPIRecvWindowTimestamp,
+  ): Promise<WSAPIResponse<WSAPIFuturesAccountBalanceItem[]>>
+⋮----
+/**
+   * Get account balance information
+   * Note: Returns balance information for all assets
+   *
+   * This endpoint is used for both USDM and COINM futures.
+   */
+getFuturesAccountBalance(
+    market: 'usdm' | 'coinm',
+    params: WSAPIRecvWindowTimestamp,
+  ): Promise<WSAPIResponse<WSAPIFuturesAccountBalanceItem[]>>
+⋮----
+/**
+   * Get account information (V2)
+   * Note: Returns detailed account information including positions and assets
+   */
+getFuturesAccountStatusV2(
+    params: WSAPIRecvWindowTimestamp,
+  ): Promise<WSAPIResponse<WSAPIFuturesAccountStatus>>
+⋮----
+/**
+   * Get account information
+   * Note: Returns detailed account information including positions and assets
+   *
+   * This endpoint is used for both USDM and COINM futures.
+   */
+getFuturesAccountStatus(
+    market: 'usdm' | 'coinm',
+    params: WSAPIRecvWindowTimestamp,
+  ): Promise<WSAPIResponse<WSAPIFuturesAccountStatus>>
+⋮----
+/*
+   *
+   * User data stream requests
+   *
+   */
+⋮----
+/**
+   * Start the user data stream for an apiKey (passed as param).
+   *
+   * Note: for "Spot" markets, the listenKey workflow is deprecated, use `subscribeUserDataStream()` instead.
+   *
+   * @param params
+   * @param wsKey
+   * @returns listenKey
+   */
+startUserDataStreamForKey(
+    params: { apiKey: string },
+    wsKey: WSAPIWsKey = WS_KEY_MAP.mainWSAPI,
+  ): Promise<WSAPIResponse<{ listenKey: string }>>
+⋮----
+/**
+   * Attempt to "ping" a listen key.
+   *
+   * Note: for "Spot" markets, the listenKey workflow is deprecated, use `subscribeUserDataStream()` instead.
+   *
+   * @param params
+   * @param wsKey
+   * @returns
+   */
+pingUserDataStreamForKey(
+    params: WSAPIUserDataListenKeyRequest,
+    wsKey: WSAPIWsKey = WS_KEY_MAP.mainWSAPI,
+  ): Promise<WSAPIResponse<object>>
+⋮----
+/**
+   * Stop the user data stream listen key.
+   *
+   * @param params
+   * @param wsKey
+   * @returns
+   */
+stopUserDataStreamForKey(
+    params: WSAPIUserDataListenKeyRequest,
+    wsKey: WSAPIWsKey = WS_KEY_MAP.mainWSAPI,
+  ): Promise<WSAPIResponse<object>>
+⋮----
+/**
+   * Consolidated method to clear any timers related to user data stream subscriptions for a given wsKey, if found.
+   *
+   * @param wsKey
+   */
+clearUserDataStreamTimers(wsKey: WSAPIWsKey)
+⋮----
+// Just in case the refresh timer is still running
+// Harmless given one connection, but still unnecessary
+⋮----
+/**
+   * Request user data stream subscription on the currently authenticated connection.
+   *
+   * If reconnected, this will automatically resubscribe unless you unsubscribe manually.
+   */
+async subscribeUserDataStream(
+    wsKey: WSAPIWsKey,
+    isRefreshingToken: boolean = false,
+  ): Promise<WSAPIResponse<object> | WSConnectedResult | undefined>
+⋮----
+// User data stream works differently for margin, since Feb 2026, via a listen token mechanic
+⋮----
+// validity: 30 * 1000, // milliseconds (30 secs)
+// validity: 5 * 60 * 1000, // milliseconds (5 mins )
+⋮----
+// Set respawn timer, to automatically fetch and sub to new token before expiry. Should be seamless on existing connection.
+⋮----
+// try to respawn 30 seconds before expiration
+⋮----
+// for Ed25519 keys, no signature is needed, we should already be authenticated in session
+⋮----
+// for HMAC & RSA keys, request will be signed and sent to a dedicated topic
+⋮----
+// Used to track whether this connection had the general "userDataStream.subscribe" called.
+// Used as part of `resubscribeUserDataStreamAfterReconnect` to know which connections to resub.
+⋮----
+/**
+   * Unsubscribe from the user data stream subscription on the currently authenticated connection.
+   *
+   * If reconnected, this will also stop it from automatically resubscribing after reconnect.
+   */
+unsubscribeUserDataStream(
+    wsKey: WSAPIWsKey,
+  ): Promise<WSAPIResponse<{ listenKey: string }>>
+⋮----
+/**
+   *
+   *
+   *
+   *
+   *
+   *
+   *
+   * Private methods for handling some of the convenience/automation provided by the WS API Client
+   *
+   *
+   *
+   *
+   *
+   *
+   *
+   */
+⋮----
+private setupOptionalEventListeners()
+⋮----
+/**
+       * General event handlers for monitoring the WebsocketClient
+       */
+⋮----
+// Blind JSON.stringify can fail on circular references
+⋮----
+// JSON.stringify({ ...data, target: 'WebSocket' }),
+⋮----
+private setupRequiredEventListeners()
+⋮----
+/**
+     * Required event handlers for handling automatic resubscribe to user data stream after reconnect, etc
+     */
+⋮----
+// Handle notification that user data stream has been terminated (e.g. due to expired listen token) and attempt to automatically resubscribe with new token
+// Designed around margin mode mechanics: https://developers.binance.com/docs/margin_trading/trade-data-stream#response-example-1
+⋮----
+// console.log(new Date(), 'ws message received: ', data);
+⋮----
+private setupSignMechanic()
+⋮----
+private async tryResubscribeUserDataStream(
+    wsKey: WSAPIWsKey,
+    isRefreshingToken: boolean,
+  )
+⋮----
+// Just in case the refresh timer is still running
+⋮----
+private getSubscribedUserDataStreamState(wsKey: WSAPIWsKey)
+⋮----
+private handleWSCloseEvent(params: { wsKey: WsKey })
+⋮----
+// Not a WS API connection
+⋮----
+private handleWSReconnectedEvent(params: { wsKey: WsKey })
+⋮----
+// Not a WS API connection
+⋮----
+// No record of ever subscribing to user data stream on this connection, so no need to resubscribe
+⋮----
+// Clear token refresh timer, just in case. No need on a dead & potentially respawning connection
+⋮----
+// Feature enabled
+⋮----
+// Delay existing timer, if exists
+⋮----
+// Queue resubscribe workflow
+
+================
 File: src/types/websockets/ws-api.ts
 ================
 import {
@@ -8796,7 +8781,7 @@ export interface WsAPITopicRequestParamMap<TWSKey = WsKey> {
     filter?: { e?: string[]; s?: string[]; a?: string[]; x?: string[] };
   };
   'userDataStream.subscribe.signature': { timestamp: number };
-  'userDataStream.unsubscribe': void | WSAPIUserDataUnsubscribeRequest;
+  'userDataStream.unsubscribe': void;
 
   /**
    * User data streams, margin:
@@ -9015,7 +9000,6 @@ export interface WsAPIOperationResponseMap {
   'userDataStream.stop': WSAPIResponse<object>;
   'userDataStream.subscribe': WSAPIResponse<WSAPIUserDataSubscription>;
   'userDataStream.subscribe.signature': WSAPIResponse<WSAPIUserDataSubscription>;
-  'userDataStream.subscribe.listenToken': WSAPIResponse<WSAPIMarginUserDataSubscription>;
   'userDataStream.unsubscribe': WSAPIResponse<object>;
 }
 ⋮----
@@ -9067,18 +9051,6 @@ export interface WsAPIOperationResponseMap {
 export interface WSAPIUserDataSubscription {
   subscriptionId: number;
 }
-⋮----
-export interface WSAPIMarginUserDataSubscription
-  extends WSAPIUserDataSubscription {
-  expirationTime: number;
-}
-⋮----
-export interface WSAPIUserDataUnsubscribeRequest {
-  /** Omit to unsubscribe all subscriptions on this connection. */
-  subscriptionId?: number;
-}
-⋮----
-/** Omit to unsubscribe all subscriptions on this connection. */
 
 ================
 File: src/types/websockets/ws-events-formatted.ts
@@ -17259,16 +17231,9 @@ import WebSocket from 'isomorphic-ws';
 ⋮----
 import { KlineInterval } from './types/shared';
 import {
-  MarginListenTokenParams,
-  MarginListenTokenResponse,
-} from './types/spot';
-import {
   Exact,
-  WSAPIMarginUserDataSubscription,
   WsAPIOperationResponseMap,
-  WSAPIResponse,
   WsAPITopicRequestParamMap,
-  WSAPIUserDataUnsubscribeRequest,
   WsAPIWsKeyTopicMap,
   WsOperation,
   WsRequestOperationBinance,
@@ -17314,7 +17279,6 @@ import {
   isPrivateWsTopic,
   isWSPingFrameAvailable,
   isWSPongFrameAvailable,
-  MarginUserDataWsKey,
   MiscUserDataConnectionState,
   parseEventTypeFromMessage,
   parseRawWsMessage,
@@ -17327,36 +17291,6 @@ import {
   WsTopicRequest,
 } from './util/websockets/websocket-util';
 import { WSConnectedResult } from './util/websockets/WsStore.types';
-⋮----
-export interface MarginUserDataStreamOptions {
-  /** Automatically replace the listen token before expiry. Default: true. */
-  keepRefreshed?: boolean;
-  /** Defaults to marginUserData. Margin listen-token streams are production-only. */
-  wsKey?: MarginUserDataWsKey;
-  /** Restore subscriptions after a dropped connection. Default: true. */
-  resubscribeAfterReconnect?: boolean;
-  /** Delay reconnect subscriptions and failed refresh retries. Default: 500ms. */
-  resubscribeDelayMs?: number;
-}
-⋮----
-/** Automatically replace the listen token before expiry. Default: true. */
-⋮----
-/** Defaults to marginUserData. Margin listen-token streams are production-only. */
-⋮----
-/** Restore subscriptions after a dropped connection. Default: true. */
-⋮----
-/** Delay reconnect subscriptions and failed refresh retries. Default: 500ms. */
-⋮----
-interface MarginTokenSubscriptionState {
-  params: MarginListenTokenParams;
-  wsKey: MarginUserDataWsKey;
-  subscriptionId?: number;
-  marginListenTokenRenewalTimer?: ReturnType<typeof setTimeout>;
-  pending?: Promise<WSAPIResponse<WSAPIMarginUserDataSubscription>>;
-  keepRefreshed: boolean;
-  resubscribeAfterReconnect: boolean;
-  resubscribeDelayMs: number;
-}
 ⋮----
 type TopicRequestsPerWsKeyEntry = [WsKey, WsTopicRequest<string>[]];
 ⋮----
@@ -17420,8 +17354,6 @@ constructor(options?: WSClientConfigurableOptions, logger?: DefaultLogger)
      */
 ⋮----
 // fn pointers:
-⋮----
-public close(wsKey: WsKey, force?: boolean): void
 ⋮----
 protected onWsCloseCleanup(wsKey: WsKey): void
 ⋮----
@@ -17895,44 +17827,14 @@ public async subscribeSpotUserDataStream(
    */
 public unsubscribeSpotUserDataStream(wsKey: WsKey = 'main'): Promise<void>
 ⋮----
-/**
-   * Subscribe to Margin user data using a listen token, without session.logon.
-   * Cross margin is the default; isolated margin requires isIsolated and symbol.
-   * Each scope is renewed by creating a new token and resubscribing before expiry.
-   * Use unsubscribeMarginUserDataStreamWithToken() to stop a scope.
-   * https://developers.binance.com/en/docs/products/margin-trading/listen-token-data-stream
-   */
-public async subscribeMarginUserDataStreamWithToken(
-    params: MarginListenTokenParams = {},
-    options: MarginUserDataStreamOptions = {},
-  ): Promise<WSAPIResponse<WSAPIMarginUserDataSubscription>>
-⋮----
-private async openMarginTokenSubscription(
-    scope: string,
-    state: MarginTokenSubscriptionState,
-  ): Promise<WSAPIResponse<WSAPIMarginUserDataSubscription>>
-⋮----
-private scheduleMarginTokenSubscription(
-    scope: string,
-    state: MarginTokenSubscriptionState,
-    delay: number,
-  ): void
-⋮----
-/** Stop renewal and unsubscribe only this cross or isolated Margin scope. */
-public async unsubscribeMarginUserDataStreamWithToken(
-    params: MarginListenTokenParams = {},
-    wsKey: MarginUserDataWsKey = WS_KEY_MAP.marginUserData,
-  ): Promise<WSAPIResponse<object> | undefined>
-⋮----
-/** Stop all Margin token subscriptions, or just the given subscription ID. */
-public async unsubscribeMarginUserDataStreamsWithToken(
-    params?: WSAPIUserDataUnsubscribeRequest,
-    wsKey: MarginUserDataWsKey = WS_KEY_MAP.marginUserData,
-  ): Promise<WSAPIResponse<object> | undefined>
-⋮----
-public async fetchMarginListenToken(
-    params?: MarginListenTokenParams,
-  ): Promise<MarginListenTokenResponse>
+public async fetchMarginListenToken(params?: {
+    symbol?: string;
+    isIsolated?: boolean;
+    validity?: number;
+  }): Promise<{
+    token: string;
+    expirationTime: number;
+  }>
 ⋮----
 /**
    * Subscribe to margin user data stream - listen key is automatically generated. Calling multiple times only opens one connection.
@@ -26644,30 +26546,6 @@ export interface GetSoftStakingRewardsHistoryResponse {
   rows: SoftStakingRewardsRecord[];
   total: number;
 }
-⋮----
-/** Margin listen tokens default to, and cannot exceed, 24 hours of validity. */
-export interface CrossMarginListenTokenParams {
-  isIsolated?: false;
-  validity?: number;
-}
-⋮----
-export interface IsolatedMarginListenTokenParams {
-  isIsolated: true;
-  symbol: string;
-  validity?: number;
-}
-⋮----
-export type MarginListenTokenParams =
-  | CrossMarginListenTokenParams
-  | IsolatedMarginListenTokenParams;
-⋮----
-export interface MarginListenTokenResponse {
-  token: string;
-  /** Expiration timestamp in milliseconds. */
-  expirationTime: number;
-}
-⋮----
-/** Expiration timestamp in milliseconds. */
 
 ================
 File: src/main-client.ts
@@ -27108,8 +26986,6 @@ import {
   MarginLiquidationLoan,
   MarginLiquidationLoanRepayHistoryResponse,
   MarginLiquidationLoanRepayResponse,
-  MarginListenTokenParams,
-  MarginListenTokenResponse,
   MarginOpenOTOOrderList,
   MarginOrderCountUsageResponse,
   MarginOTOCOOrder,
@@ -30430,15 +30306,14 @@ keepAliveMarginUtaUserDataListenKey(listenKey: string): Promise<object>
 closeMarginUtaUserDataListenKey(): Promise<object>
 ⋮----
 /**
-   * Create a cross-margin token (default), or an isolated-margin token with
-   * isIsolated: true and symbol. Validity is in milliseconds (default/max 24h).
-   * Renew by creating a new token and subscribing again before expiration.
-   * No REST token close endpoint is documented; use userDataStream.unsubscribe.
-   * https://developers.binance.com/en/docs/products/margin-trading/listen-token-data-stream
+   * Get/create margin account listenToken for the user data stream
+   * https://developers.binance.com/docs/margin_trading/trade-data-stream
    */
-getMarginListenToken(
-    params?: MarginListenTokenParams,
-  ): Promise<MarginListenTokenResponse>
+getMarginListenToken(params?: {
+    symbol?: string;
+    isIsolated?: boolean;
+    validity?: number;
+  }): Promise<{ token: string; expirationTime: number }>
 ⋮----
 /**
    *
@@ -31146,34 +31021,11 @@ const spot = new WebsocketAPIClient({
 spot.getWSClient().on('message', console.log);
 await spot.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI);
 await spot.unsubscribeUserDataStream(WS_KEY_MAP.mainWSAPI);
-// An optional { subscriptionId } targets a single subscription.
 ```
 
-For eligible Margin accounts, `MainClient.getMarginListenToken()` creates a cross-margin token. Pass `{ isIsolated: true, symbol: 'BTCUSDT' }` for isolated margin. Optional `validity` is milliseconds, default/max 24 hours. [Binance documents](https://developers.binance.com/en/docs/products/margin-trading/listen-token-data-stream) one REST endpoint, `POST /sapi/v1/userListenToken`: renewal creates another token and resubscribes before expiry. There are no documented REST token renew/close endpoints.
+For eligible Margin accounts, use `WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.marginUserData)`. It creates a cross-margin listen token, subscribes with `userDataStream.subscribe.listenToken` and refreshes the token before expiry. See [ws-userdata-wsapi-margin.ts](<./examples/WebSockets/Private(userdata)/ws-userdata-wsapi-margin.ts>). Margin listen-token streams are production-only; there is no documented testnet.
 
-```typescript
-const margin = new WebsocketClient({
-  api_key: process.env.API_KEY,
-  api_secret: process.env.API_SECRET,
-});
-margin.on('message', console.log);
-await margin.subscribeMarginUserDataStreamWithToken(); // cross margin
-await margin.subscribeMarginUserDataStreamWithToken({
-  isIsolated: true,
-  symbol: 'BTCUSDT',
-});
-// Stop just this isolated scope and its renewal timer:
-await margin.unsubscribeMarginUserDataStreamWithToken({
-  isIsolated: true,
-  symbol: 'BTCUSDT',
-});
-await margin.unsubscribeMarginUserDataStreamWithToken(); // cross margin
-margin.closeAll();
-```
-
-The helper uses `userDataStream.subscribe.listenToken` on `wss://ws-api.binance.com:443/ws-api/v3`, without session authentication. It refreshes each scope before expiry and resubscribes after reconnect. Margin listen-token streams are production-only; there is no documented testnet. To manage tokens yourself, use `fetchMarginListenToken()` and `sendWSAPIRequest()` with `{ authIsOptional: true }`. The existing `WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.marginUserData)` delegates to this helper; its third argument accepts isolated-margin parameters. `unsubscribeUserDataStream()` stops all subscriptions on that connection, or the specified subscription ID.
-
-New or migrated Margin accounts must use the v2 stream instead. `MainClient.getMarginUserDataListenKeyV2()`, `keepAliveMarginUserDataListenKeyV2()` and `closeMarginUserDataListenKeyV2()` expose its REST lifecycle; connect to `wss://fstream.binance.com/private/ws/<listenKey>`. Binance's [November 24 update](https://developers.binance.com/en/docs/products/margin-trading/change-log#2026-11-24) includes isolated events in this stream without a separate isolated key. Automatic v2 lifecycle management is outside this listen-token migration. Futures listen-key streams are unaffected.
+New or migrated Margin accounts must use the v2 stream instead. `MainClient.getMarginUserDataListenKeyV2()`, `keepAliveMarginUserDataListenKeyV2()` and `closeMarginUserDataListenKeyV2()` expose its REST lifecycle; connect to `wss://fstream.binance.com/private/ws/<listenKey>`. Binance's [November 24 update](https://developers.binance.com/en/docs/products/margin-trading/change-log#2026-11-24) includes isolated events in this stream without a separate isolated key. Automatic v2 lifecycle management is not built in yet. Futures listen-key streams are unaffected.
 
 #### Preserving large integers in WebSocket messages
 
