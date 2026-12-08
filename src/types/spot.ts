@@ -7750,25 +7750,3 @@ export interface RiskUnitMM {
   asset: string;
   uniMaintainUsd: string;
 }
-
-/** Margin listen tokens default to, and cannot exceed, 24 hours of validity. */
-export interface CrossMarginListenTokenParams {
-  isIsolated?: false;
-  validity?: number;
-}
-
-export interface IsolatedMarginListenTokenParams {
-  isIsolated: true;
-  symbol: string;
-  validity?: number;
-}
-
-export type MarginListenTokenParams =
-  | CrossMarginListenTokenParams
-  | IsolatedMarginListenTokenParams;
-
-export interface MarginListenTokenResponse {
-  token: string;
-  /** Expiration timestamp in milliseconds. */
-  expirationTime: number;
-}

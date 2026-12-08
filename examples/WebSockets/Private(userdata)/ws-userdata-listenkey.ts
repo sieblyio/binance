@@ -160,9 +160,7 @@ import {
    * WebSocket API `userDataStream.subscribe` workflow instead. See `subscribeUserDataStream()` in the WebsocketAPIClient.
    */
   // Spot: see ws-userdata-wsapi.ts for WebsocketAPIClient.subscribeUserDataStream().
-  // Margin (eligible accounts):
-  // await wsClient.subscribeMarginUserDataStreamWithToken();
-  // await wsClient.subscribeMarginUserDataStreamWithToken({ isIsolated: true, symbol: 'BTCUSDC' });
+  // Margin: see ws-userdata-wsapi-margin.ts for WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.marginUserData).
 
   /**
    * Futures

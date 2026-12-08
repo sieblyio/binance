@@ -1,6 +1,5 @@
 import {
   ExchangeInfo,
-  MarginListenTokenParams,
   SpotAmendKeepPriorityResult,
   SpotExecutionRulesResponse,
   SpotReferencePriceCalculationResponse,
@@ -9,7 +8,6 @@ import {
 import {
   WSAPIResponse,
   WSAPIUserDataListenKeyRequest,
-  WSAPIUserDataUnsubscribeRequest,
 } from './types/websockets/ws-api';
 import {
   WSAPIAccountCommissionWSAPIRequest,
@@ -1352,18 +1350,13 @@ export class WebsocketAPIClient {
   }
 
   /**
-   * Subscribe to Spot user data without listen keys. Ed25519 uses session.logon
-   * and userDataStream.subscribe; HMAC/RSA uses userDataStream.subscribe.signature.
-   * Margin uses listen tokens; pass marginParams for an isolated symbol, and use
-   * getWSClient().unsubscribeMarginUserDataStreamWithToken(marginParams) to stop it.
+   * Request user data stream subscription on the currently authenticated connection.
    *
    * If reconnected, this will automatically resubscribe unless you unsubscribe manually.
    */
   async subscribeUserDataStream(
     wsKey: WSAPIWsKey,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     isRefreshingToken: boolean = false,
-    marginParams: MarginListenTokenParams = {},
   ): Promise<WSAPIResponse<object> | WSConnectedResult | undefined> {
     const resolvedWsKey = this.options.testnet ? getTestnetWsKey(wsKey) : wsKey;
 
@@ -1373,17 +1366,53 @@ export class WebsocketAPIClient {
 
     // User data stream works differently for margin, since Feb 2026, via a listen token mechanic
     if (resolvedWsKey === WS_KEY_MAP.marginUserData) {
-      return this.wsClient.subscribeMarginUserDataStreamWithToken(
-        marginParams,
+      const { token, expirationTime } =
+        await this.wsClient.fetchMarginListenToken({
+          // validity: 30 * 1000, // milliseconds (30 secs)
+          // validity: 5 * 60 * 1000, // milliseconds (5 mins )
+        });
+
+      this.logger.trace(
+        'subscribeUserDataStream() - fetched margin listen token, preparing to subscribe with token: ',
         {
-          wsKey: resolvedWsKey,
-          keepRefreshed: this.options.keepMarginListenTokenRefreshed,
-          resubscribeAfterReconnect:
-            this.options.resubscribeUserDataStreamAfterReconnect,
-          resubscribeDelayMs:
-            this.options.resubscribeUserDataStreamDelaySeconds * 1000,
+          ...WS_LOGGER_CATEGORY,
+          wsKey,
+          token,
+          expirationTime,
+          expirationDt: new Date(expirationTime),
+          isRefreshingToken,
         },
       );
+
+      res = await this.wsClient.sendWSAPIRequest(
+        resolvedWsKey,
+        'userDataStream.subscribe.listenToken',
+        {
+          listenToken: token,
+        },
+        { authIsOptional: true },
+      );
+
+      this.subscribedUserDataStreamState[resolvedWsKey] = {
+        subscribedAt: new Date(),
+        subscribeAttempt: 0,
+      };
+
+      // Set respawn timer, to automatically fetch and sub to new token before expiry. Should be seamless on existing connection.
+      if (this.options.keepMarginListenTokenRefreshed) {
+        const hours24Ms = 24 * 60 * 60 * 1000;
+
+        // try to respawn 30 seconds before expiration
+        const respawnAfterMs =
+          (expirationTime || hours24Ms) - Date.now() - 30 * 1000;
+
+        this.subscribedUserDataStreamState[resolvedWsKey].respawnTimeout =
+          setTimeout(() => {
+            this.tryResubscribeUserDataStream(wsKey, true);
+          }, respawnAfterMs);
+      }
+
+      return res;
     }
 
     const FUTURES_USER_DATA_WARNING = `Note: For the ${wsKey} user data stream, only the start/ping/stop commands are currently available for managing the active listenKey. The SDK will now automatically start the traditional listenKey user data stream instead. You can also directly use the WebsocketClient's subscribeUsdFuturesUserDataStream()/subscribeCoinFuturesUserDataStream() methods if preferred.`;
@@ -1452,23 +1481,14 @@ export class WebsocketAPIClient {
    */
   unsubscribeUserDataStream(
     wsKey: WSAPIWsKey,
-    params?: WSAPIUserDataUnsubscribeRequest,
-  ): Promise<WSAPIResponse<object> | undefined> {
+  ): Promise<WSAPIResponse<{ listenKey: string }>> {
     const resolvedWsKey = this.options.testnet ? getTestnetWsKey(wsKey) : wsKey;
 
-    if (resolvedWsKey === WS_KEY_MAP.marginUserData) {
-      return this.wsClient.unsubscribeMarginUserDataStreamsWithToken(
-        params,
-        resolvedWsKey,
-      );
-    }
     this.clearUserDataStreamTimers(resolvedWsKey);
     delete this.subscribedUserDataStreamState[resolvedWsKey];
     return this.wsClient.sendWSAPIRequest(
       resolvedWsKey,
       'userDataStream.unsubscribe',
-      params,
-      { authIsOptional: true },
     );
   }
 
@@ -1543,10 +1563,6 @@ export class WebsocketAPIClient {
         // Designed around margin mode mechanics: https://developers.binance.com/docs/margin_trading/trade-data-stream#response-example-1
         if (isWsEventStreamTerminatedRaw(data)) {
           const wsKey = data.wsKey;
-          // Margin token lifecycle is managed by the underlying WebsocketClient.
-          if (wsKey === WS_KEY_MAP.marginUserData) {
-            return;
-          }
           const wsMarket = data.wsMarket;
           const wsUserDataStreamState =
             this.subscribedUserDataStreamState[wsKey];
@@ -1561,6 +1577,21 @@ export class WebsocketAPIClient {
                 eventData: data,
               },
             );
+            return;
+          }
+
+          if (wsKey === WS_KEY_MAP.marginUserData) {
+            this.logger.error(
+              'Received eventStreamTerminated message, likely due to expired listen token. Will attempt to fetch new token and resubscribe.',
+              {
+                ...WS_LOGGER_CATEGORY,
+                wsKey,
+                wsMarket,
+                eventData: data,
+              },
+            );
+
+            this.tryResubscribeUserDataStream(wsKey, false);
             return;
           }
 

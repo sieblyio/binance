@@ -147,8 +147,6 @@ export type WsKey = (typeof WS_KEY_MAP)[keyof typeof WS_KEY_MAP];
 /**
  * These WS Key values correspond to a WS API connection
  */
-export type MarginUserDataWsKey = typeof WS_KEY_MAP.marginUserData;
-
 export type WSAPIWsKeyMain =
   | typeof WS_KEY_MAP.mainWSAPI
   | typeof WS_KEY_MAP.mainWSAPI2

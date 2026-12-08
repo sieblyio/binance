@@ -563,34 +563,11 @@ const spot = new WebsocketAPIClient({
 spot.getWSClient().on('message', console.log);
 await spot.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI);
 await spot.unsubscribeUserDataStream(WS_KEY_MAP.mainWSAPI);
-// An optional { subscriptionId } targets a single subscription.
 ```
 
-For eligible Margin accounts, `MainClient.getMarginListenToken()` creates a cross-margin token. Pass `{ isIsolated: true, symbol: 'BTCUSDT' }` for isolated margin. Optional `validity` is milliseconds, default/max 24 hours. [Binance documents](https://developers.binance.com/en/docs/products/margin-trading/listen-token-data-stream) one REST endpoint, `POST /sapi/v1/userListenToken`: renewal creates another token and resubscribes before expiry. There are no documented REST token renew/close endpoints.
+For eligible Margin accounts, use `WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.marginUserData)`. It creates a cross-margin listen token, subscribes with `userDataStream.subscribe.listenToken` and refreshes the token before expiry. See [ws-userdata-wsapi-margin.ts](<./examples/WebSockets/Private(userdata)/ws-userdata-wsapi-margin.ts>). Margin listen-token streams are production-only; there is no documented testnet.
 
-```typescript
-const margin = new WebsocketClient({
-  api_key: process.env.API_KEY,
-  api_secret: process.env.API_SECRET,
-});
-margin.on('message', console.log);
-await margin.subscribeMarginUserDataStreamWithToken(); // cross margin
-await margin.subscribeMarginUserDataStreamWithToken({
-  isIsolated: true,
-  symbol: 'BTCUSDT',
-});
-// Stop just this isolated scope and its renewal timer:
-await margin.unsubscribeMarginUserDataStreamWithToken({
-  isIsolated: true,
-  symbol: 'BTCUSDT',
-});
-await margin.unsubscribeMarginUserDataStreamWithToken(); // cross margin
-margin.closeAll();
-```
-
-The helper uses `userDataStream.subscribe.listenToken` on `wss://ws-api.binance.com:443/ws-api/v3`, without session authentication. It refreshes each scope before expiry and resubscribes after reconnect. Margin listen-token streams are production-only; there is no documented testnet. To manage tokens yourself, use `fetchMarginListenToken()` and `sendWSAPIRequest()` with `{ authIsOptional: true }`. The existing `WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.marginUserData)` delegates to this helper; its third argument accepts isolated-margin parameters. `unsubscribeUserDataStream()` stops all subscriptions on that connection, or the specified subscription ID.
-
-New or migrated Margin accounts must use the v2 stream instead. `MainClient.getMarginUserDataListenKeyV2()`, `keepAliveMarginUserDataListenKeyV2()` and `closeMarginUserDataListenKeyV2()` expose its REST lifecycle; connect to `wss://fstream.binance.com/private/ws/<listenKey>`. Binance's [November 24 update](https://developers.binance.com/en/docs/products/margin-trading/change-log#2026-11-24) includes isolated events in this stream without a separate isolated key. Automatic v2 lifecycle management is outside this listen-token migration. Futures listen-key streams are unaffected.
+New or migrated Margin accounts must use the v2 stream instead. `MainClient.getMarginUserDataListenKeyV2()`, `keepAliveMarginUserDataListenKeyV2()` and `closeMarginUserDataListenKeyV2()` expose its REST lifecycle; connect to `wss://fstream.binance.com/private/ws/<listenKey>`. Binance's [November 24 update](https://developers.binance.com/en/docs/products/margin-trading/change-log#2026-11-24) includes isolated events in this stream without a separate isolated key. Automatic v2 lifecycle management is not built in yet. Futures listen-key streams are unaffected.
 
 #### Preserving large integers in WebSocket messages
 

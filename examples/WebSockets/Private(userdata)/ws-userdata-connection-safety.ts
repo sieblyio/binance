@@ -148,7 +148,7 @@ import {
   wsApiClient
     .subscribeUserDataStream(WS_KEY_MAP.mainWSAPI)
     .catch(console.error);
-  // await wsClient.subscribeMarginUserDataStreamWithToken();
-  // await wsClient.subscribeMarginUserDataStreamWithToken({ isIsolated: true, symbol: 'BTCUSDT' });
+  // Margin: see ws-userdata-wsapi-margin.ts
+  // await wsApiClient.subscribeUserDataStream(WS_KEY_MAP.marginUserData);
   wsClient.subscribeUsdFuturesUserDataStream();
 })();

@@ -434,8 +434,6 @@ import {
   MarginLiquidationLoan,
   MarginLiquidationLoanRepayHistoryResponse,
   MarginLiquidationLoanRepayResponse,
-  MarginListenTokenParams,
-  MarginListenTokenResponse,
   MarginOpenOTOOrderList,
   MarginOrderCountUsageResponse,
   MarginOTOCOOrder,
@@ -5283,15 +5281,14 @@ export class MainClient extends BaseRestClient {
   }
 
   /**
-   * Create a cross-margin token (default), or an isolated-margin token with
-   * isIsolated: true and symbol. Validity is in milliseconds (default/max 24h).
-   * Renew by creating a new token and subscribing again before expiration.
-   * No REST token close endpoint is documented; use userDataStream.unsubscribe.
-   * https://developers.binance.com/en/docs/products/margin-trading/listen-token-data-stream
+   * Get/create margin account listenToken for the user data stream
+   * https://developers.binance.com/docs/margin_trading/trade-data-stream
    */
-  getMarginListenToken(
-    params?: MarginListenTokenParams,
-  ): Promise<MarginListenTokenResponse> {
+  getMarginListenToken(params?: {
+    symbol?: string;
+    isIsolated?: boolean;
+    validity?: number;
+  }): Promise<{ token: string; expirationTime: number }> {
     return this.postPrivate('sapi/v1/userListenToken', params);
   }
 
