@@ -2207,9 +2207,305 @@ High level summary for some of the available examples, but check the folder for 
 - `rest-usdm-order-sl.ts` Modifies a Hedge Mode LONG stop-loss order using Algo Service orders.
 
 ================
+File: src/types/websockets/ws-general.ts
+================
+import { AxiosRequestConfig } from 'axios';
+import type { ClientRequestArgs } from 'http';
+import WebSocket from 'isomorphic-ws';
+⋮----
+import { RestClientOptions } from '../../util/requestUtils';
+import { WsKey } from '../../util/websockets/websocket-util';
+⋮----
+export interface MessageEventLike {
+  target: WebSocket;
+  type: 'message';
+  data: string;
+}
+⋮----
+export function isMessageEvent(msg: unknown): msg is MessageEventLike
+⋮----
+export type WsMarket =
+  | 'spot'
+  | 'spotTestnet'
+  | 'crossMargin'
+  | 'isolatedMargin'
+  | 'riskDataMargin'
+  | 'usdm'
+  | 'usdmTestnet'
+  | 'coinm'
+  | 'coinmTestnet'
+  | 'options'
+  | 'optionsTestnet'
+  | 'portfoliom'
+  | 'alpha';
+⋮----
+export interface WsSharedBase {
+  wsMarket: WsMarket;
+  wsKey: WsKey;
+  streamName: string;
+}
+⋮----
+export interface WsResponse {
+  type: 'message';
+  data: {
+    result: boolean | string[] | null;
+    id: number;
+    isWSAPIResponse: boolean;
+    wsKey: WsKey;
+  };
+}
+⋮----
+// Same as inverse futures
+export type WsPublicInverseTopic =
+  | 'orderBookL2_25'
+  | 'orderBookL2_200'
+  | 'trade'
+  | 'insurance'
+  | 'instrument_info'
+  | 'klineV2';
+⋮----
+export type WsPublicUSDTPerpTopic =
+  | 'orderBookL2_25'
+  | 'orderBookL2_200'
+  | 'trade'
+  | 'insurance'
+  | 'instrument_info'
+  | 'kline';
+⋮----
+export type WsPublicSpotV1Topic =
+  | 'trade'
+  | 'realtimes'
+  | 'kline'
+  | 'mergedDepth'
+  | 'diffDepth';
+⋮----
+export type WsPublicSpotV2Topic = 'depth' | 'kline' | 'trade' | 'realtimes';
+⋮----
+// https://developers.binance.com/docs/derivatives/usds-margined-futures/websocket-market-streams/Important-WebSocket-Change-Notice#public-high-frequency-public-data
+export type WsPublicUSDMTopic = 'bookTicker' | 'depth';
+⋮----
+// https://developers.binance.com/docs/derivatives/usds-margined-futures/websocket-market-streams/Important-WebSocket-Change-Notice#market-regular-market-data
+export type WsMarketUSDMTopic =
+  | 'aggTrade'
+  | 'markPrice'
+  | 'kline'
+  | 'continuousKline'
+  | 'miniTicker'
+  | 'ticker'
+  | 'forceOrder'
+  | 'compositeIndex'
+  | 'contractInfo'
+  | 'assetIndex';
+⋮----
+export type WsPublicTopics =
+  | WsPublicInverseTopic
+  | WsPublicUSDTPerpTopic
+  | WsPublicSpotV1Topic
+  | WsPublicSpotV2Topic
+  | WsMarketUSDMTopic
+  | WsPublicUSDMTopic
+  | string;
+⋮----
+// Same as inverse futures
+export type WsPrivateInverseTopic =
+  | 'position'
+  | 'execution'
+  | 'order'
+  | 'stop_order';
+⋮----
+export type WsPrivateUSDTPerpTopic =
+  | 'position'
+  | 'execution'
+  | 'order'
+  | 'stop_order'
+  | 'wallet';
+⋮----
+export type WsPrivateSpotTopic =
+  | 'outboundAccountInfo'
+  | 'executionReport'
+  | 'ticketInfo';
+⋮----
+export type WsPrivateTopic =
+  | WsPrivateInverseTopic
+  | WsPrivateUSDTPerpTopic
+  | WsPrivateSpotTopic
+  | string;
+⋮----
+export type WsTopic = WsPublicTopics | WsPrivateTopic;
+⋮----
+export interface WSClientConfigurableOptions {
+  /** Your API key */
+  api_key?: string;
+
+  /** Your API secret */
+  api_secret?: string;
+
+  beautify?: boolean;
+
+  /**
+   * If true, log a warning if the beautifier is missing anything for an event
+   */
+  beautifyWarnIfMissing?: boolean;
+
+  /**
+   * Set to `true` to connect to Binance's testnet environment.
+   *
+   * Notes:
+   * - Not all WebSocket categories support testnet.
+   * - If testing a strategy, this is not recommended. Testnet market data is very different from real market conditions. More guidance here: https://github.com/tiagosiebler/awesome-crypto-examples/wiki/CEX-Testnets
+   */
+  testnet?: boolean;
+
+  /**
+   * Set to `true` to use Binance's demo trading WebSocket endpoints.
+   * Demo trading uses real market data but simulated trading.
+   * More info: https://demo.binance.com/
+   *
+   * Notes:
+   * - If demo trading, `testnet` should be set to false!
+   * - If testing a strategy, use demo trading instead. Testnet market data is very different from real market conditions.
+   */
+  demoTrading?: boolean;
+
+  /**
+   * Default: false. If true, use market maker endpoints when available.
+   * Eligible for high-frequency trading users who have enrolled and qualified
+   * in at least one of the Futures Liquidity Provider Programs.
+   * More info: https://www.binance.com/en/support/faq/detail/7df7f3838c3b49e692d175374c3a3283
+   */
+  useMMSubdomain?: boolean;
+
+  /** Define a recv window when preparing a private websocket signature. This is in milliseconds, so 5000 == 5 seconds */
+  recvWindow?: number;
+
+  // Disable ping/pong ws heartbeat mechanism (not recommended)
+  disableHeartbeat?: boolean;
+
+  /** How often to check if the connection is alive */
+  pingInterval?: number;
+
+  /** How long to wait for a pong (heartbeat reply) before assuming the connection is dead */
+  pongTimeout?: number;
+
+  /** Delay in milliseconds before respawning the connection */
+  reconnectTimeout?: number;
+
+  restOptions?: RestClientOptions;
+
+  requestOptions?: AxiosRequestConfig;
+
+  wsOptions?: {
+    protocols?: string[];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    agent?: any;
+  } & (
+    | Omit<Partial<WebSocket.ClientOptions>, 'agent'>
+    | Omit<Partial<ClientRequestArgs>, 'agent'>
+  );
+
+  wsUrl?: string;
+
+  /**
+   * Allows you to provide a custom "signMessage" function, e.g. to use node's much faster createHmac method
+   *
+   * Look in the examples folder for a demonstration on using node's createHmac instead.
+   */
+  customSignMessageFn?: (message: string, secret: string) => Promise<string>;
+
+  /**
+   * Optional custom JSON parser used for incoming WS messages.
+   * Defaults to JSON.parse.
+   */
+  customParseJSONFn?: (raw: string) => object;
+}
+⋮----
+/** Your API key */
+⋮----
+/** Your API secret */
+⋮----
+/**
+   * If true, log a warning if the beautifier is missing anything for an event
+   */
+⋮----
+/**
+   * Set to `true` to connect to Binance's testnet environment.
+   *
+   * Notes:
+   * - Not all WebSocket categories support testnet.
+   * - If testing a strategy, this is not recommended. Testnet market data is very different from real market conditions. More guidance here: https://github.com/tiagosiebler/awesome-crypto-examples/wiki/CEX-Testnets
+   */
+⋮----
+/**
+   * Set to `true` to use Binance's demo trading WebSocket endpoints.
+   * Demo trading uses real market data but simulated trading.
+   * More info: https://demo.binance.com/
+   *
+   * Notes:
+   * - If demo trading, `testnet` should be set to false!
+   * - If testing a strategy, use demo trading instead. Testnet market data is very different from real market conditions.
+   */
+⋮----
+/**
+   * Default: false. If true, use market maker endpoints when available.
+   * Eligible for high-frequency trading users who have enrolled and qualified
+   * in at least one of the Futures Liquidity Provider Programs.
+   * More info: https://www.binance.com/en/support/faq/detail/7df7f3838c3b49e692d175374c3a3283
+   */
+⋮----
+/** Define a recv window when preparing a private websocket signature. This is in milliseconds, so 5000 == 5 seconds */
+⋮----
+// Disable ping/pong ws heartbeat mechanism (not recommended)
+⋮----
+/** How often to check if the connection is alive */
+⋮----
+/** How long to wait for a pong (heartbeat reply) before assuming the connection is dead */
+⋮----
+/** Delay in milliseconds before respawning the connection */
+⋮----
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+⋮----
+/**
+   * Allows you to provide a custom "signMessage" function, e.g. to use node's much faster createHmac method
+   *
+   * Look in the examples folder for a demonstration on using node's createHmac instead.
+   */
+⋮----
+/**
+   * Optional custom JSON parser used for incoming WS messages.
+   * Defaults to JSON.parse.
+   */
+⋮----
+/**
+ * WS configuration that's always defined, regardless of user configuration
+ * (usually comes from defaults if there's no user-provided values)
+ */
+export interface WebsocketClientOptions extends WSClientConfigurableOptions {
+  pongTimeout: number;
+  pingInterval: number;
+  reconnectTimeout: number;
+  recvWindow: number;
+  authPrivateConnectionsOnConnect: boolean;
+  authPrivateRequestsIndividually: boolean;
+}
+
+================
 File: src/index.ts
 ================
 
+
+================
+File: webpack/webpack.config.js
+================
+function generateConfig(name)
+⋮----
+// Add '.ts' and '.tsx' as resolvable extensions.
+⋮----
+// Node.js core modules not available in browsers
+// The REST client's https.Agent (for keepAlive) is Node.js-only and won't work in browsers
+⋮----
+// All files with a '.ts' or '.tsx' extension will be handled by 'ts-loader'.
+⋮----
+// All output '.js' files will have any sourcemaps re-processed by 'source-map-loader'.
 
 ================
 File: .jshintrc
@@ -3249,302 +3545,6 @@ Common codes: `-1021` timestamp outside `recvWindow` (sync your clock or raise `
 - SDK overview: https://siebly.io/sdk/binance/javascript
 - Endpoint list: [`docs/endpointFunctionList.md`](../docs/endpointFunctionList.md)
 - Questions and bug reports: [GitHub issues](https://github.com/sieblyio/binance/issues)
-
-================
-File: src/types/websockets/ws-general.ts
-================
-import { AxiosRequestConfig } from 'axios';
-import type { ClientRequestArgs } from 'http';
-import WebSocket from 'isomorphic-ws';
-⋮----
-import { RestClientOptions } from '../../util/requestUtils';
-import { WsKey } from '../../util/websockets/websocket-util';
-⋮----
-export interface MessageEventLike {
-  target: WebSocket;
-  type: 'message';
-  data: string;
-}
-⋮----
-export function isMessageEvent(msg: unknown): msg is MessageEventLike
-⋮----
-export type WsMarket =
-  | 'spot'
-  | 'spotTestnet'
-  | 'crossMargin'
-  | 'isolatedMargin'
-  | 'riskDataMargin'
-  | 'usdm'
-  | 'usdmTestnet'
-  | 'coinm'
-  | 'coinmTestnet'
-  | 'options'
-  | 'optionsTestnet'
-  | 'portfoliom'
-  | 'alpha';
-⋮----
-export interface WsSharedBase {
-  wsMarket: WsMarket;
-  wsKey: WsKey;
-  streamName: string;
-}
-⋮----
-export interface WsResponse {
-  type: 'message';
-  data: {
-    result: boolean | string[] | null;
-    id: number;
-    isWSAPIResponse: boolean;
-    wsKey: WsKey;
-  };
-}
-⋮----
-// Same as inverse futures
-export type WsPublicInverseTopic =
-  | 'orderBookL2_25'
-  | 'orderBookL2_200'
-  | 'trade'
-  | 'insurance'
-  | 'instrument_info'
-  | 'klineV2';
-⋮----
-export type WsPublicUSDTPerpTopic =
-  | 'orderBookL2_25'
-  | 'orderBookL2_200'
-  | 'trade'
-  | 'insurance'
-  | 'instrument_info'
-  | 'kline';
-⋮----
-export type WsPublicSpotV1Topic =
-  | 'trade'
-  | 'realtimes'
-  | 'kline'
-  | 'mergedDepth'
-  | 'diffDepth';
-⋮----
-export type WsPublicSpotV2Topic = 'depth' | 'kline' | 'trade' | 'realtimes';
-⋮----
-// https://developers.binance.com/docs/derivatives/usds-margined-futures/websocket-market-streams/Important-WebSocket-Change-Notice#public-high-frequency-public-data
-export type WsPublicUSDMTopic = 'bookTicker' | 'depth';
-⋮----
-// https://developers.binance.com/docs/derivatives/usds-margined-futures/websocket-market-streams/Important-WebSocket-Change-Notice#market-regular-market-data
-export type WsMarketUSDMTopic =
-  | 'aggTrade'
-  | 'markPrice'
-  | 'kline'
-  | 'continuousKline'
-  | 'miniTicker'
-  | 'ticker'
-  | 'forceOrder'
-  | 'compositeIndex'
-  | 'contractInfo'
-  | 'assetIndex';
-⋮----
-export type WsPublicTopics =
-  | WsPublicInverseTopic
-  | WsPublicUSDTPerpTopic
-  | WsPublicSpotV1Topic
-  | WsPublicSpotV2Topic
-  | WsMarketUSDMTopic
-  | WsPublicUSDMTopic
-  | string;
-⋮----
-// Same as inverse futures
-export type WsPrivateInverseTopic =
-  | 'position'
-  | 'execution'
-  | 'order'
-  | 'stop_order';
-⋮----
-export type WsPrivateUSDTPerpTopic =
-  | 'position'
-  | 'execution'
-  | 'order'
-  | 'stop_order'
-  | 'wallet';
-⋮----
-export type WsPrivateSpotTopic =
-  | 'outboundAccountInfo'
-  | 'executionReport'
-  | 'ticketInfo';
-⋮----
-export type WsPrivateTopic =
-  | WsPrivateInverseTopic
-  | WsPrivateUSDTPerpTopic
-  | WsPrivateSpotTopic
-  | string;
-⋮----
-export type WsTopic = WsPublicTopics | WsPrivateTopic;
-⋮----
-export interface WSClientConfigurableOptions {
-  /** Your API key */
-  api_key?: string;
-
-  /** Your API secret */
-  api_secret?: string;
-
-  beautify?: boolean;
-
-  /**
-   * If true, log a warning if the beautifier is missing anything for an event
-   */
-  beautifyWarnIfMissing?: boolean;
-
-  /**
-   * Set to `true` to connect to Binance's testnet environment.
-   *
-   * Notes:
-   * - Not all WebSocket categories support testnet.
-   * - If testing a strategy, this is not recommended. Testnet market data is very different from real market conditions. More guidance here: https://github.com/tiagosiebler/awesome-crypto-examples/wiki/CEX-Testnets
-   */
-  testnet?: boolean;
-
-  /**
-   * Set to `true` to use Binance's demo trading WebSocket endpoints.
-   * Demo trading uses real market data but simulated trading.
-   * More info: https://demo.binance.com/
-   *
-   * Notes:
-   * - If demo trading, `testnet` should be set to false!
-   * - If testing a strategy, use demo trading instead. Testnet market data is very different from real market conditions.
-   */
-  demoTrading?: boolean;
-
-  /**
-   * Default: false. If true, use market maker endpoints when available.
-   * Eligible for high-frequency trading users who have enrolled and qualified
-   * in at least one of the Futures Liquidity Provider Programs.
-   * More info: https://www.binance.com/en/support/faq/detail/7df7f3838c3b49e692d175374c3a3283
-   */
-  useMMSubdomain?: boolean;
-
-  /** Define a recv window when preparing a private websocket signature. This is in milliseconds, so 5000 == 5 seconds */
-  recvWindow?: number;
-
-  // Disable ping/pong ws heartbeat mechanism (not recommended)
-  disableHeartbeat?: boolean;
-
-  /** How often to check if the connection is alive */
-  pingInterval?: number;
-
-  /** How long to wait for a pong (heartbeat reply) before assuming the connection is dead */
-  pongTimeout?: number;
-
-  /** Delay in milliseconds before respawning the connection */
-  reconnectTimeout?: number;
-
-  restOptions?: RestClientOptions;
-
-  requestOptions?: AxiosRequestConfig;
-
-  wsOptions?: {
-    protocols?: string[];
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    agent?: any;
-  } & (
-    | Omit<Partial<WebSocket.ClientOptions>, 'agent'>
-    | Omit<Partial<ClientRequestArgs>, 'agent'>
-  );
-
-  wsUrl?: string;
-
-  /**
-   * Allows you to provide a custom "signMessage" function, e.g. to use node's much faster createHmac method
-   *
-   * Look in the examples folder for a demonstration on using node's createHmac instead.
-   */
-  customSignMessageFn?: (message: string, secret: string) => Promise<string>;
-
-  /**
-   * Optional custom JSON parser used for incoming WS messages.
-   * Defaults to JSON.parse.
-   */
-  customParseJSONFn?: (raw: string) => object;
-}
-⋮----
-/** Your API key */
-⋮----
-/** Your API secret */
-⋮----
-/**
-   * If true, log a warning if the beautifier is missing anything for an event
-   */
-⋮----
-/**
-   * Set to `true` to connect to Binance's testnet environment.
-   *
-   * Notes:
-   * - Not all WebSocket categories support testnet.
-   * - If testing a strategy, this is not recommended. Testnet market data is very different from real market conditions. More guidance here: https://github.com/tiagosiebler/awesome-crypto-examples/wiki/CEX-Testnets
-   */
-⋮----
-/**
-   * Set to `true` to use Binance's demo trading WebSocket endpoints.
-   * Demo trading uses real market data but simulated trading.
-   * More info: https://demo.binance.com/
-   *
-   * Notes:
-   * - If demo trading, `testnet` should be set to false!
-   * - If testing a strategy, use demo trading instead. Testnet market data is very different from real market conditions.
-   */
-⋮----
-/**
-   * Default: false. If true, use market maker endpoints when available.
-   * Eligible for high-frequency trading users who have enrolled and qualified
-   * in at least one of the Futures Liquidity Provider Programs.
-   * More info: https://www.binance.com/en/support/faq/detail/7df7f3838c3b49e692d175374c3a3283
-   */
-⋮----
-/** Define a recv window when preparing a private websocket signature. This is in milliseconds, so 5000 == 5 seconds */
-⋮----
-// Disable ping/pong ws heartbeat mechanism (not recommended)
-⋮----
-/** How often to check if the connection is alive */
-⋮----
-/** How long to wait for a pong (heartbeat reply) before assuming the connection is dead */
-⋮----
-/** Delay in milliseconds before respawning the connection */
-⋮----
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-⋮----
-/**
-   * Allows you to provide a custom "signMessage" function, e.g. to use node's much faster createHmac method
-   *
-   * Look in the examples folder for a demonstration on using node's createHmac instead.
-   */
-⋮----
-/**
-   * Optional custom JSON parser used for incoming WS messages.
-   * Defaults to JSON.parse.
-   */
-⋮----
-/**
- * WS configuration that's always defined, regardless of user configuration
- * (usually comes from defaults if there's no user-provided values)
- */
-export interface WebsocketClientOptions extends WSClientConfigurableOptions {
-  pongTimeout: number;
-  pingInterval: number;
-  reconnectTimeout: number;
-  recvWindow: number;
-  authPrivateConnectionsOnConnect: boolean;
-  authPrivateRequestsIndividually: boolean;
-}
-
-================
-File: webpack/webpack.config.js
-================
-function generateConfig(name)
-⋮----
-// Add '.ts' and '.tsx' as resolvable extensions.
-⋮----
-// Node.js core modules not available in browsers
-// The REST client's https.Agent (for keepAlive) is Node.js-only and won't work in browsers
-⋮----
-// All files with a '.ts' or '.tsx' extension will be handled by 'ts-loader'.
-⋮----
-// All output '.js' files will have any sourcemaps re-processed by 'source-map-loader'.
 
 ================
 File: .gitignore
@@ -8359,6 +8359,8 @@ private handleWSCloseEvent(params: { wsKey: WsKey })
 ⋮----
 // Not a WS API connection
 ⋮----
+// If connection closes and we have a record of subscribing to user data stream on this connection, then we can assume it was likely an unintentional disconnect and we should attempt to resubscribe when it reconnects
+⋮----
 private handleWSReconnectedEvent(params: { wsKey: WsKey })
 ⋮----
 // Not a WS API connection
@@ -8372,6 +8374,762 @@ private handleWSReconnectedEvent(params: { wsKey: WsKey })
 // Delay existing timer, if exists
 ⋮----
 // Queue resubscribe workflow
+
+================
+File: src/websocket-client-legacy.ts
+================
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-unsafe-declaration-merging */
+import { EventEmitter } from 'events';
+import WebSocket from 'isomorphic-ws';
+⋮----
+import { KlineInterval } from './types/shared';
+import {
+  WsFormattedMessage,
+  WsUserDataEvents,
+} from './types/websockets/ws-events-formatted';
+import { WsRawMessage } from './types/websockets/ws-events-raw';
+import {
+  WebsocketClientOptions,
+  WSClientConfigurableOptions,
+  WsMarket,
+  WsResponse,
+} from './types/websockets/ws-general';
+import Beautifier from './util/beautifier';
+import { DefaultLogger } from './util/logger';
+import { appendEventIfMissing, RestClientOptions } from './util/requestUtils';
+import { neverGuard } from './util/typeGuards';
+import { ListenKeyStateCache } from './util/websockets/listen-key-state-cache';
+import { RestClientCache } from './util/websockets/rest-client-cache';
+import {
+  appendEventMarket,
+  getContextFromWsKey,
+  getLegacyWsStoreKeyWithContext,
+  parseEventTypeFromMessage,
+  parseRawWsMessageLegacy,
+  safeTerminateWs,
+  WS_LOGGER_CATEGORY,
+  WsKey,
+} from './util/websockets/websocket-util';
+import { WsStore } from './util/websockets/WsStore';
+import { WsConnectionStateEnum } from './util/websockets/WsStore.types';
+⋮----
+alpha: '', // Legacy client: alpha not supported; use WebsocketClient for alpha streams
+⋮----
+type WsEventInternalSrc = 'event' | 'function';
+⋮----
+type WebSocketWithMetadata = WebSocket & {
+  onping?: (event: unknown) => void;
+  onpong?: (event: unknown) => void;
+  wsKey?: WsKey | string;
+};
+⋮----
+export declare interface WebsocketClientV1 {
+  on(event: 'reply', listener: (event: WsResponse) => void): this;
+
+  on(event: 'message', listener: (event: WsRawMessage) => void): this;
+
+  on(
+    event: 'formattedMessage',
+    listener: (event: WsFormattedMessage) => void,
+  ): this;
+
+  on(
+    event: 'formattedUserDataMessage',
+    listener: (event: WsUserDataEvents) => void,
+  ): this;
+
+  on(
+    event: 'error',
+    listener: (event: { wsKey: WsKey; error: any; rawEvent?: string }) => void,
+  ): this;
+
+  on(
+    event: 'open' | 'reconnected',
+    listener: (event: {
+      wsKey: WsKey;
+      ws: WebSocket.Event;
+      event?: any;
+    }) => void,
+  ): this;
+
+  on(
+    event: 'reconnecting' | 'close',
+    listener: (event: { wsKey: WsKey; ws: WebSocket; event?: any }) => void,
+  ): this;
+}
+⋮----
+on(event: 'reply', listener: (event: WsResponse)
+⋮----
+on(event: 'message', listener: (event: WsRawMessage)
+⋮----
+on(
+    event: 'formattedMessage',
+    listener: (event: WsFormattedMessage) => void,
+  ): this;
+⋮----
+on(
+    event: 'formattedUserDataMessage',
+    listener: (event: WsUserDataEvents) => void,
+  ): this;
+⋮----
+on(
+    event: 'error',
+    listener: (event: { wsKey: WsKey; error: any; rawEvent?: string }) => void,
+  ): this;
+⋮----
+on(
+    event: 'open' | 'reconnected',
+    listener: (event: {
+      wsKey: WsKey;
+      ws: WebSocket.Event;
+      event?: any;
+    }) => void,
+  ): this;
+⋮----
+on(
+    event: 'reconnecting' | 'close',
+    listener: (event: { wsKey: WsKey; ws: WebSocket; event?: any }) => void,
+  ): this;
+⋮----
+/**
+ * @deprecated This legacy websocket client creates one websocket connection per topic.
+ *
+ * If subscribing to a lot of topics, consider using the new multiplex `WebsocketClient`.
+ *
+ * To split your topics into smaller groups (one connection per group), simply make multiple multiplex WebsocketClient instances.
+ */
+export class WebsocketClientV1 extends EventEmitter
+⋮----
+constructor(
+    options: WSClientConfigurableOptions,
+    logger?: typeof DefaultLogger,
+  )
+⋮----
+// Some defaults:
+⋮----
+// Automatically send an authentication op/request after a connection opens, for private connections.
+⋮----
+// Individual requests require a signature
+⋮----
+// add default error handling so this doesn't crash node (if the user didn't set a handler)
+⋮----
+private getRestClientOptions(): RestClientOptions
+⋮----
+public connectToWsUrl(
+    url: string,
+    wsKey?: WsKey | string,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+// Not sure these work in the browser, the traditional event listeners are required for ping/pong frames in node
+⋮----
+// Add ws connection with key to store
+⋮----
+public tryWsSend(wsKey: WsKey | string, wsMessage: string)
+⋮----
+public tryWsPing(wsKey: WsKey | string)
+⋮----
+// this.logger.trace(`Sending upstream ping: `, { ...loggerCategory, wsKey });
+⋮----
+// Binance allows unsolicited pongs, so we send both (though we expect a pong in response to our ping if the connection is still alive)
+⋮----
+private onWsOpen(ws: WebSocket.Event, wsKey: WsKey | string, wsUrl: string)
+⋮----
+private onWsClose(
+    event: any,
+    wsKey: WsKey | string,
+    ws: WebSocket,
+    wsUrl: string,
+  )
+⋮----
+// Clear any timers before we initiate revival
+⋮----
+// User data sockets include the listen key. To prevent accummulation in memory we should clean up old disconnected states
+⋮----
+private onWsMessage(
+    event: WebSocket.MessageEvent,
+    wsKey: WsKey | string,
+    source: WsEventInternalSrc,
+  )
+⋮----
+// Edge case where raw event does not include event type, detect using wsKey and mutate msg.e
+⋮----
+// Just closing the connection (with the last parameter as true) will handle cleanup and respawn
+⋮----
+// emit a separate event for user data messages
+⋮----
+private sendPing(wsKey: WsKey | string, wsUrl: string)
+⋮----
+private onWsPing(
+    event: any,
+    wsKey: WsKey | string,
+    ws: WebSocket,
+    source: WsEventInternalSrc,
+  )
+⋮----
+private onWsPong(
+    event: any,
+    wsKey: WsKey | string,
+    source: WsEventInternalSrc,
+  )
+⋮----
+/**
+   * Closes a connection, if it's even open. If open, this will trigger a reconnect asynchronously.
+   * If closed, trigger a reconnect immediately
+   */
+private executeReconnectableClose(
+    wsKey: WsKey | string,
+    reason: string,
+    wsUrl: string,
+  )
+⋮----
+public close(wsKey: WsKey | string, shouldReconnectAfterClose?: boolean)
+⋮----
+public closeAll(shouldReconnectAfterClose?: boolean)
+⋮----
+public closeWs(ws: WebSocket, shouldReconnectAfterClose?: boolean)
+⋮----
+private parseWsError(
+    context: string,
+    error: any,
+    wsKey: WsKey | string,
+    wsUrl: string,
+  )
+⋮----
+private reconnectWithDelay(
+    wsKey: WsKey | string,
+    connectionDelayMs: number,
+    wsUrl: string,
+  )
+⋮----
+// We'll set a new one once the new stream respawns, with a diff listenKey in the key
+⋮----
+private clearTimers(wsKey: WsKey | string)
+⋮----
+// Send a ping at intervals
+private clearPingTimer(wsKey: WsKey | string)
+⋮----
+// Expect a pong within a time limit
+private clearPongTimer(wsKey: WsKey | string)
+⋮----
+// Timer tracking that a reconnect is about to happen / in progress
+private clearReconnectTimer(wsKey: WsKey | string)
+⋮----
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+private getWsBaseUrl(market: WsMarket, wsKey?: WsKey | string): string
+⋮----
+public getWs(wsKey: WsKey | string): WebSocket | undefined
+⋮----
+private setWsState(wsKey: WsKey | string, state: WsConnectionStateEnum)
+⋮----
+/**
+   * Send WS message to subscribe to topics. Use subscribe() to call this.
+   */
+private requestSubscribeTopics(wsKey: WsKey | string, topics: string[])
+⋮----
+/**
+   * Send WS message to unsubscribe from topics. Use unsubscribe() to call this.
+   */
+private requestUnsubscribeTopics(wsKey: WsKey, topics: string[])
+⋮----
+/**
+   * Send WS message to unsubscribe from topics.
+   */
+public requestListSubscriptions(wsKey: WsKey, requestId: number)
+⋮----
+/**
+   * Send WS message to set property state
+   */
+public requestSetProperty(
+    wsKey: WsKey,
+    property: 'combined' | string,
+    value: any,
+    requestId: number,
+  )
+⋮----
+/**
+   * Send WS message to get property state
+   */
+public requestGetProperty(
+    wsKey: WsKey,
+    property: 'combined' | string,
+    requestId: number,
+  )
+⋮----
+/**
+   * --------------------------
+   * User data listen key tracking & persistence
+   * --------------------------
+   **/
+⋮----
+private setKeepAliveListenKeyTimer(
+    listenKey: string,
+    market: WsMarket,
+    ws: WebSocket,
+    wsKey: WsKey,
+    symbol?: string,
+    isTestnet?: boolean,
+  )
+⋮----
+// Set timer to keep WS alive every 50 minutes
+⋮----
+// 1000 * 60
+⋮----
+private sendKeepAliveForMarket(
+    listenKey: string,
+    market: WsMarket,
+    ws: WebSocket,
+    wsKey: WsKey,
+    symbol?: string,
+    isTestnet?: boolean,
+  )
+⋮----
+private async checkKeepAliveListenKey(
+    listenKey: string,
+    market: WsMarket,
+    ws: WebSocket,
+    wsKey: WsKey,
+    symbol?: string,
+    isTestnet?: boolean,
+  )
+⋮----
+// Simple way to test keep alive failure handling:
+// throw new Error(`Fake keep alive failure`);
+⋮----
+// code: -1125,
+// message: 'This listenKey does not exist.',
+⋮----
+// If max failurees reached, tear down and respawn if allowed
+⋮----
+// reconnect follows a less automatic workflow since this is tied to a listen key (which may need a new one).
+// Kill connection first, with instruction NOT to reconnect automatically
+⋮----
+// Then respawn a connection with a potentially new listen key (since the old one may be invalid now)
+⋮----
+private teardownUserDataListenKey(listenKey: string, ws?: WebSocket)
+⋮----
+private async respawnUserDataStream(
+    market: WsMarket,
+    symbol?: string,
+    isTestnet?: boolean,
+    respawnAttempt?: number,
+  ): Promise<void>
+⋮----
+// If another connection attempt is in progress for this listen key, don't initiate a retry or the risk is multiple connections on the same listen key
+⋮----
+// This timer should probably be tracked/singleton
+⋮----
+/**
+   * --------------------------
+   * Universal market websocket streams (may apply to one or more API markets)
+   * --------------------------
+   **/
+⋮----
+/**
+   * Subscribe to a universal market websocket stream
+   */
+⋮----
+public subscribeEndpoint(
+    endpoint: string,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to aggregate trades for a symbol in a market category
+   */
+public subscribeAggregateTrades(
+    symbol: string,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to trades for a symbol in a market category
+   * IMPORTANT: This topic for usdm and coinm is not listed in the api docs and might stop working without warning
+   */
+public subscribeTrades(
+    symbol: string,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to block trades for a symbol in spot markets.
+   */
+public subscribeBlockTrades(
+    symbol: string,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to coin index for a symbol in COINM Futures markets
+   * `_updateSpeedMs` is ignored (`<pair>@indexPrice@1s` was removed). Drop this arg in the next major.
+   */
+public subscribeCoinIndexPrice(
+    symbol: string,
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    _updateSpeedMs: 1000 | 3000 = 3000,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+⋮----
+/**
+   * Subscribe to mark price for a symbol in a market category
+   */
+public subscribeMarkPrice(
+    symbol: string,
+    market: 'usdm' | 'coinm',
+    updateSpeedMs: 1000 | 3000 = 3000,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to mark price for all symbols in a market category
+   */
+public subscribeAllMarketMarkPrice(
+    market: 'usdm' | 'coinm',
+    updateSpeedMs: 1000 | 3000 = 3000,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to klines(candles) for a symbol in a market category
+   */
+public subscribeKlines(
+    symbol: string,
+    interval: KlineInterval,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to continuous contract klines(candles) for a symbol futures
+   */
+public subscribeContinuousContractKlines(
+    symbol: string,
+    contractType: 'perpetual' | 'current_quarter' | 'next_quarter',
+    interval: KlineInterval,
+    market: 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to index klines(candles) for a symbol in a coinm futures
+   */
+public subscribeIndexKlines(
+    symbol: string,
+    interval: KlineInterval,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to index klines(candles) for a symbol in a coinm futures
+   */
+public subscribeMarkPriceKlines(
+    symbol: string,
+    interval: KlineInterval,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to mini 24hr ticker for a symbol in market category.
+   */
+public subscribeSymbolMini24hrTicker(
+    symbol: string,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to mini 24hr mini ticker in market category.
+   */
+public subscribeAllMini24hrTickers(
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to 24hr ticker for a symbol in any market.
+   */
+public subscribeSymbol24hrTicker(
+    symbol: string,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to 24hr ticker in any market.
+   */
+public subscribeAll24hrTickers(
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to rolling window ticker statistics for all market symbols,
+   * computed over multiple windows. Note that only tickers that have
+   * changed will be present in the array.
+   *
+   * Notes:
+   * - Supported window sizes: 1h,4h,1d.
+   * - Supported markets: spot
+   */
+public subscribeAllRollingWindowTickers(
+    market: 'spot',
+    windowSize: '1h' | '4h' | '1d',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to best bid/ask for symbol in spot markets.
+   */
+public subscribeSymbolBookTicker(
+    symbol: string,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to best bid/ask for all symbols in spot markets.
+   */
+public subscribeAllBookTickers(
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to best bid/ask for symbol in spot markets.
+   */
+public subscribeSymbolLiquidationOrders(
+    symbol: string,
+    market: 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to best bid/ask for all symbols in spot markets.
+   */
+public subscribeAllLiquidationOrders(
+    market: 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to partial book depths (snapshots).
+   *
+   * Note:
+   * - spot only supports 1000ms or 100ms for updateMs
+   * - futures only support 100, 250 or 500ms for updateMs
+   *
+   * Use getContextFromWsKey(data.wsKey) to extract symbol from events
+   */
+public subscribePartialBookDepths(
+    symbol: string,
+    levels: 5 | 10 | 20,
+    updateMs: 100 | 250 | 500 | 1000,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to orderbook depth updates to locally manage an order book.
+   *
+   * Note that the updatems parameter depends on which market you're trading
+   *
+   * - Spot: https://binance-docs.github.io/apidocs/spot/en/#diff-depth-stream
+   * - USDM Futures: https://binance-docs.github.io/apidocs/futures/en/#diff-book-depth-streams
+   *
+   * Use getContextFromWsKey(data.wsKey) to extract symbol from events
+   */
+public subscribeDiffBookDepth(
+    symbol: string,
+    updateMs: 100 | 250 | 500 | 1000 = 100,
+    market: 'spot' | 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to best bid/ask for all symbols in spot markets.
+   */
+public subscribeContractInfoStream(
+    market: 'usdm' | 'coinm',
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * --------------------------
+   * SPOT market websocket streams
+   * --------------------------
+   **/
+⋮----
+/**
+   * Subscribe to aggregate trades for a symbol in spot markets.
+   */
+public subscribeSpotAggregateTrades(
+    symbol: string,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to trades for a symbol in spot markets.
+   */
+public subscribeSpotTrades(
+    symbol: string,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to block trades for a symbol in spot markets.
+   */
+public subscribeSpotBlockTrades(
+    symbol: string,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to candles for a symbol in spot markets.
+   */
+public subscribeSpotKline(
+    symbol: string,
+    interval: KlineInterval,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to mini 24hr ticker for a symbol in spot markets.
+   */
+public subscribeSpotSymbolMini24hrTicker(
+    symbol: string,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to mini 24hr mini ticker in spot markets.
+   */
+public subscribeSpotAllMini24hrTickers(
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to 24hr ticker for a symbol in spot markets.
+   */
+public subscribeSpotSymbol24hrTicker(
+    symbol: string,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to 24hr ticker in spot markets.
+   */
+public subscribeSpotAll24hrTickers(forceNewConnection?: boolean): WebSocket
+⋮----
+/**
+   * Subscribe to best bid/ask for symbol in spot markets.
+   */
+public subscribeSpotSymbolBookTicker(
+    symbol: string,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to best bid/ask for all symbols in spot markets.
+   */
+public subscribeSpotAllBookTickers(forceNewConnection?: boolean): WebSocket
+⋮----
+/**
+   * Subscribe to top bid/ask levels for symbol in spot markets.
+   */
+public subscribeSpotPartialBookDepth(
+    symbol: string,
+    levels: 5 | 10 | 20,
+    updateMs: 1000 | 100 = 1000,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to spot orderbook depth updates to locally manage an order book.
+   */
+public subscribeSpotDiffBookDepth(
+    symbol: string,
+    updateMs: 1000 | 100 = 1000,
+    forceNewConnection?: boolean,
+  ): WebSocket
+⋮----
+/**
+   * Subscribe to a spot user data stream. Use REST client to generate and persist listen key.
+   * Supports spot, margin & isolated margin listen keys.
+   */
+public subscribeSpotUserDataStreamWithListenKey(
+    listenKey: string,
+    forceNewConnection?: boolean,
+    isReconnecting?: boolean,
+  ): WebSocket | undefined
+⋮----
+// Start & store timer to keep alive listen key (and handle expiration)
+⋮----
+/**
+   * Subscribe to spot user data stream - listen key is automaticallyr generated. Calling multiple times only opens one connection.
+   */
+public async subscribeSpotUserDataStream(
+    forceNewConnection?: boolean,
+    isReconnecting?: boolean,
+  ): Promise<WebSocket | undefined>
+⋮----
+/**
+   * Subscribe to margin user data stream - listen key is automatically generated.
+   */
+public async subscribeMarginUserDataStream(
+    forceNewConnection?: boolean,
+    isReconnecting?: boolean,
+  ): Promise<WebSocket | undefined>
+⋮----
+// Start & store timer to keep alive listen key (and handle expiration)
+⋮----
+/**
+   * Subscribe to isolated margin user data stream - listen key is automatically generated.
+   */
+public async subscribeIsolatedMarginUserDataStream(
+    symbol: string,
+    forceNewConnection?: boolean,
+    isReconnecting?: boolean,
+  ): Promise<WebSocket | undefined>
+⋮----
+// Start & store timer to keep alive listen key (and handle expiration)
+⋮----
+/**
+   * --------------------------
+   * End of SPOT market websocket streams
+   * --------------------------
+   **/
+⋮----
+/**
+   * Subscribe to USD-M Futures user data stream - listen key is automatically generated.
+   */
+public async subscribeUsdFuturesUserDataStream(
+    isTestnet?: boolean,
+    forceNewConnection?: boolean,
+    isReconnecting?: boolean,
+  ): Promise<WebSocket | undefined>
+⋮----
+// Necessary so client knows this is a reconnect
+⋮----
+// Start & store timer to keep alive listen key (and handle expiration)
+⋮----
+/**
+   * Subscribe to COIN-M Futures user data stream - listen key is automatically generated.
+   */
+public async subscribeCoinFuturesUserDataStream(
+    isTestnet?: boolean,
+    forceNewConnection?: boolean,
+    isReconnecting?: boolean,
+  ): Promise<WebSocket | undefined>
+⋮----
+// Necessary so client knows this is a reconnect
+⋮----
+// Start & store timer to keep alive listen key (and handle expiration)
 
 ================
 File: src/types/websockets/ws-api.ts
@@ -13573,762 +14331,6 @@ private validateOrderId(
       | CancelOCOParams,
     orderIdProperty: OrderIdProperty,
   ): void
-
-================
-File: src/websocket-client-legacy.ts
-================
-/* eslint-disable @typescript-eslint/no-explicit-any */
-/* eslint-disable @typescript-eslint/no-unsafe-declaration-merging */
-import { EventEmitter } from 'events';
-import WebSocket from 'isomorphic-ws';
-⋮----
-import { KlineInterval } from './types/shared';
-import {
-  WsFormattedMessage,
-  WsUserDataEvents,
-} from './types/websockets/ws-events-formatted';
-import { WsRawMessage } from './types/websockets/ws-events-raw';
-import {
-  WebsocketClientOptions,
-  WSClientConfigurableOptions,
-  WsMarket,
-  WsResponse,
-} from './types/websockets/ws-general';
-import Beautifier from './util/beautifier';
-import { DefaultLogger } from './util/logger';
-import { appendEventIfMissing, RestClientOptions } from './util/requestUtils';
-import { neverGuard } from './util/typeGuards';
-import { ListenKeyStateCache } from './util/websockets/listen-key-state-cache';
-import { RestClientCache } from './util/websockets/rest-client-cache';
-import {
-  appendEventMarket,
-  getContextFromWsKey,
-  getLegacyWsStoreKeyWithContext,
-  parseEventTypeFromMessage,
-  parseRawWsMessageLegacy,
-  safeTerminateWs,
-  WS_LOGGER_CATEGORY,
-  WsKey,
-} from './util/websockets/websocket-util';
-import { WsStore } from './util/websockets/WsStore';
-import { WsConnectionStateEnum } from './util/websockets/WsStore.types';
-⋮----
-alpha: '', // Legacy client: alpha not supported; use WebsocketClient for alpha streams
-⋮----
-type WsEventInternalSrc = 'event' | 'function';
-⋮----
-type WebSocketWithMetadata = WebSocket & {
-  onping?: (event: unknown) => void;
-  onpong?: (event: unknown) => void;
-  wsKey?: WsKey | string;
-};
-⋮----
-export declare interface WebsocketClientV1 {
-  on(event: 'reply', listener: (event: WsResponse) => void): this;
-
-  on(event: 'message', listener: (event: WsRawMessage) => void): this;
-
-  on(
-    event: 'formattedMessage',
-    listener: (event: WsFormattedMessage) => void,
-  ): this;
-
-  on(
-    event: 'formattedUserDataMessage',
-    listener: (event: WsUserDataEvents) => void,
-  ): this;
-
-  on(
-    event: 'error',
-    listener: (event: { wsKey: WsKey; error: any; rawEvent?: string }) => void,
-  ): this;
-
-  on(
-    event: 'open' | 'reconnected',
-    listener: (event: {
-      wsKey: WsKey;
-      ws: WebSocket.Event;
-      event?: any;
-    }) => void,
-  ): this;
-
-  on(
-    event: 'reconnecting' | 'close',
-    listener: (event: { wsKey: WsKey; ws: WebSocket; event?: any }) => void,
-  ): this;
-}
-⋮----
-on(event: 'reply', listener: (event: WsResponse)
-⋮----
-on(event: 'message', listener: (event: WsRawMessage)
-⋮----
-on(
-    event: 'formattedMessage',
-    listener: (event: WsFormattedMessage) => void,
-  ): this;
-⋮----
-on(
-    event: 'formattedUserDataMessage',
-    listener: (event: WsUserDataEvents) => void,
-  ): this;
-⋮----
-on(
-    event: 'error',
-    listener: (event: { wsKey: WsKey; error: any; rawEvent?: string }) => void,
-  ): this;
-⋮----
-on(
-    event: 'open' | 'reconnected',
-    listener: (event: {
-      wsKey: WsKey;
-      ws: WebSocket.Event;
-      event?: any;
-    }) => void,
-  ): this;
-⋮----
-on(
-    event: 'reconnecting' | 'close',
-    listener: (event: { wsKey: WsKey; ws: WebSocket; event?: any }) => void,
-  ): this;
-⋮----
-/**
- * @deprecated This legacy websocket client creates one websocket connection per topic.
- *
- * If subscribing to a lot of topics, consider using the new multiplex `WebsocketClient`.
- *
- * To split your topics into smaller groups (one connection per group), simply make multiple multiplex WebsocketClient instances.
- */
-export class WebsocketClientV1 extends EventEmitter
-⋮----
-constructor(
-    options: WSClientConfigurableOptions,
-    logger?: typeof DefaultLogger,
-  )
-⋮----
-// Some defaults:
-⋮----
-// Automatically send an authentication op/request after a connection opens, for private connections.
-⋮----
-// Individual requests require a signature
-⋮----
-// add default error handling so this doesn't crash node (if the user didn't set a handler)
-⋮----
-private getRestClientOptions(): RestClientOptions
-⋮----
-public connectToWsUrl(
-    url: string,
-    wsKey?: WsKey | string,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-// Not sure these work in the browser, the traditional event listeners are required for ping/pong frames in node
-⋮----
-// Add ws connection with key to store
-⋮----
-public tryWsSend(wsKey: WsKey | string, wsMessage: string)
-⋮----
-public tryWsPing(wsKey: WsKey | string)
-⋮----
-// this.logger.trace(`Sending upstream ping: `, { ...loggerCategory, wsKey });
-⋮----
-// Binance allows unsolicited pongs, so we send both (though we expect a pong in response to our ping if the connection is still alive)
-⋮----
-private onWsOpen(ws: WebSocket.Event, wsKey: WsKey | string, wsUrl: string)
-⋮----
-private onWsClose(
-    event: any,
-    wsKey: WsKey | string,
-    ws: WebSocket,
-    wsUrl: string,
-  )
-⋮----
-// Clear any timers before we initiate revival
-⋮----
-// User data sockets include the listen key. To prevent accummulation in memory we should clean up old disconnected states
-⋮----
-private onWsMessage(
-    event: WebSocket.MessageEvent,
-    wsKey: WsKey | string,
-    source: WsEventInternalSrc,
-  )
-⋮----
-// Edge case where raw event does not include event type, detect using wsKey and mutate msg.e
-⋮----
-// Just closing the connection (with the last parameter as true) will handle cleanup and respawn
-⋮----
-// emit a separate event for user data messages
-⋮----
-private sendPing(wsKey: WsKey | string, wsUrl: string)
-⋮----
-private onWsPing(
-    event: any,
-    wsKey: WsKey | string,
-    ws: WebSocket,
-    source: WsEventInternalSrc,
-  )
-⋮----
-private onWsPong(
-    event: any,
-    wsKey: WsKey | string,
-    source: WsEventInternalSrc,
-  )
-⋮----
-/**
-   * Closes a connection, if it's even open. If open, this will trigger a reconnect asynchronously.
-   * If closed, trigger a reconnect immediately
-   */
-private executeReconnectableClose(
-    wsKey: WsKey | string,
-    reason: string,
-    wsUrl: string,
-  )
-⋮----
-public close(wsKey: WsKey | string, shouldReconnectAfterClose?: boolean)
-⋮----
-public closeAll(shouldReconnectAfterClose?: boolean)
-⋮----
-public closeWs(ws: WebSocket, shouldReconnectAfterClose?: boolean)
-⋮----
-private parseWsError(
-    context: string,
-    error: any,
-    wsKey: WsKey | string,
-    wsUrl: string,
-  )
-⋮----
-private reconnectWithDelay(
-    wsKey: WsKey | string,
-    connectionDelayMs: number,
-    wsUrl: string,
-  )
-⋮----
-// We'll set a new one once the new stream respawns, with a diff listenKey in the key
-⋮----
-private clearTimers(wsKey: WsKey | string)
-⋮----
-// Send a ping at intervals
-private clearPingTimer(wsKey: WsKey | string)
-⋮----
-// Expect a pong within a time limit
-private clearPongTimer(wsKey: WsKey | string)
-⋮----
-// Timer tracking that a reconnect is about to happen / in progress
-private clearReconnectTimer(wsKey: WsKey | string)
-⋮----
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-private getWsBaseUrl(market: WsMarket, wsKey?: WsKey | string): string
-⋮----
-public getWs(wsKey: WsKey | string): WebSocket | undefined
-⋮----
-private setWsState(wsKey: WsKey | string, state: WsConnectionStateEnum)
-⋮----
-/**
-   * Send WS message to subscribe to topics. Use subscribe() to call this.
-   */
-private requestSubscribeTopics(wsKey: WsKey | string, topics: string[])
-⋮----
-/**
-   * Send WS message to unsubscribe from topics. Use unsubscribe() to call this.
-   */
-private requestUnsubscribeTopics(wsKey: WsKey, topics: string[])
-⋮----
-/**
-   * Send WS message to unsubscribe from topics.
-   */
-public requestListSubscriptions(wsKey: WsKey, requestId: number)
-⋮----
-/**
-   * Send WS message to set property state
-   */
-public requestSetProperty(
-    wsKey: WsKey,
-    property: 'combined' | string,
-    value: any,
-    requestId: number,
-  )
-⋮----
-/**
-   * Send WS message to get property state
-   */
-public requestGetProperty(
-    wsKey: WsKey,
-    property: 'combined' | string,
-    requestId: number,
-  )
-⋮----
-/**
-   * --------------------------
-   * User data listen key tracking & persistence
-   * --------------------------
-   **/
-⋮----
-private setKeepAliveListenKeyTimer(
-    listenKey: string,
-    market: WsMarket,
-    ws: WebSocket,
-    wsKey: WsKey,
-    symbol?: string,
-    isTestnet?: boolean,
-  )
-⋮----
-// Set timer to keep WS alive every 50 minutes
-⋮----
-// 1000 * 60
-⋮----
-private sendKeepAliveForMarket(
-    listenKey: string,
-    market: WsMarket,
-    ws: WebSocket,
-    wsKey: WsKey,
-    symbol?: string,
-    isTestnet?: boolean,
-  )
-⋮----
-private async checkKeepAliveListenKey(
-    listenKey: string,
-    market: WsMarket,
-    ws: WebSocket,
-    wsKey: WsKey,
-    symbol?: string,
-    isTestnet?: boolean,
-  )
-⋮----
-// Simple way to test keep alive failure handling:
-// throw new Error(`Fake keep alive failure`);
-⋮----
-// code: -1125,
-// message: 'This listenKey does not exist.',
-⋮----
-// If max failurees reached, tear down and respawn if allowed
-⋮----
-// reconnect follows a less automatic workflow since this is tied to a listen key (which may need a new one).
-// Kill connection first, with instruction NOT to reconnect automatically
-⋮----
-// Then respawn a connection with a potentially new listen key (since the old one may be invalid now)
-⋮----
-private teardownUserDataListenKey(listenKey: string, ws?: WebSocket)
-⋮----
-private async respawnUserDataStream(
-    market: WsMarket,
-    symbol?: string,
-    isTestnet?: boolean,
-    respawnAttempt?: number,
-  ): Promise<void>
-⋮----
-// If another connection attempt is in progress for this listen key, don't initiate a retry or the risk is multiple connections on the same listen key
-⋮----
-// This timer should probably be tracked/singleton
-⋮----
-/**
-   * --------------------------
-   * Universal market websocket streams (may apply to one or more API markets)
-   * --------------------------
-   **/
-⋮----
-/**
-   * Subscribe to a universal market websocket stream
-   */
-⋮----
-public subscribeEndpoint(
-    endpoint: string,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to aggregate trades for a symbol in a market category
-   */
-public subscribeAggregateTrades(
-    symbol: string,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to trades for a symbol in a market category
-   * IMPORTANT: This topic for usdm and coinm is not listed in the api docs and might stop working without warning
-   */
-public subscribeTrades(
-    symbol: string,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to block trades for a symbol in spot markets.
-   */
-public subscribeBlockTrades(
-    symbol: string,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to coin index for a symbol in COINM Futures markets
-   * `_updateSpeedMs` is ignored (`<pair>@indexPrice@1s` was removed). Drop this arg in the next major.
-   */
-public subscribeCoinIndexPrice(
-    symbol: string,
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    _updateSpeedMs: 1000 | 3000 = 3000,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-⋮----
-/**
-   * Subscribe to mark price for a symbol in a market category
-   */
-public subscribeMarkPrice(
-    symbol: string,
-    market: 'usdm' | 'coinm',
-    updateSpeedMs: 1000 | 3000 = 3000,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to mark price for all symbols in a market category
-   */
-public subscribeAllMarketMarkPrice(
-    market: 'usdm' | 'coinm',
-    updateSpeedMs: 1000 | 3000 = 3000,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to klines(candles) for a symbol in a market category
-   */
-public subscribeKlines(
-    symbol: string,
-    interval: KlineInterval,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to continuous contract klines(candles) for a symbol futures
-   */
-public subscribeContinuousContractKlines(
-    symbol: string,
-    contractType: 'perpetual' | 'current_quarter' | 'next_quarter',
-    interval: KlineInterval,
-    market: 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to index klines(candles) for a symbol in a coinm futures
-   */
-public subscribeIndexKlines(
-    symbol: string,
-    interval: KlineInterval,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to index klines(candles) for a symbol in a coinm futures
-   */
-public subscribeMarkPriceKlines(
-    symbol: string,
-    interval: KlineInterval,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to mini 24hr ticker for a symbol in market category.
-   */
-public subscribeSymbolMini24hrTicker(
-    symbol: string,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to mini 24hr mini ticker in market category.
-   */
-public subscribeAllMini24hrTickers(
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to 24hr ticker for a symbol in any market.
-   */
-public subscribeSymbol24hrTicker(
-    symbol: string,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to 24hr ticker in any market.
-   */
-public subscribeAll24hrTickers(
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to rolling window ticker statistics for all market symbols,
-   * computed over multiple windows. Note that only tickers that have
-   * changed will be present in the array.
-   *
-   * Notes:
-   * - Supported window sizes: 1h,4h,1d.
-   * - Supported markets: spot
-   */
-public subscribeAllRollingWindowTickers(
-    market: 'spot',
-    windowSize: '1h' | '4h' | '1d',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to best bid/ask for symbol in spot markets.
-   */
-public subscribeSymbolBookTicker(
-    symbol: string,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to best bid/ask for all symbols in spot markets.
-   */
-public subscribeAllBookTickers(
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to best bid/ask for symbol in spot markets.
-   */
-public subscribeSymbolLiquidationOrders(
-    symbol: string,
-    market: 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to best bid/ask for all symbols in spot markets.
-   */
-public subscribeAllLiquidationOrders(
-    market: 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to partial book depths (snapshots).
-   *
-   * Note:
-   * - spot only supports 1000ms or 100ms for updateMs
-   * - futures only support 100, 250 or 500ms for updateMs
-   *
-   * Use getContextFromWsKey(data.wsKey) to extract symbol from events
-   */
-public subscribePartialBookDepths(
-    symbol: string,
-    levels: 5 | 10 | 20,
-    updateMs: 100 | 250 | 500 | 1000,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to orderbook depth updates to locally manage an order book.
-   *
-   * Note that the updatems parameter depends on which market you're trading
-   *
-   * - Spot: https://binance-docs.github.io/apidocs/spot/en/#diff-depth-stream
-   * - USDM Futures: https://binance-docs.github.io/apidocs/futures/en/#diff-book-depth-streams
-   *
-   * Use getContextFromWsKey(data.wsKey) to extract symbol from events
-   */
-public subscribeDiffBookDepth(
-    symbol: string,
-    updateMs: 100 | 250 | 500 | 1000 = 100,
-    market: 'spot' | 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to best bid/ask for all symbols in spot markets.
-   */
-public subscribeContractInfoStream(
-    market: 'usdm' | 'coinm',
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * --------------------------
-   * SPOT market websocket streams
-   * --------------------------
-   **/
-⋮----
-/**
-   * Subscribe to aggregate trades for a symbol in spot markets.
-   */
-public subscribeSpotAggregateTrades(
-    symbol: string,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to trades for a symbol in spot markets.
-   */
-public subscribeSpotTrades(
-    symbol: string,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to block trades for a symbol in spot markets.
-   */
-public subscribeSpotBlockTrades(
-    symbol: string,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to candles for a symbol in spot markets.
-   */
-public subscribeSpotKline(
-    symbol: string,
-    interval: KlineInterval,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to mini 24hr ticker for a symbol in spot markets.
-   */
-public subscribeSpotSymbolMini24hrTicker(
-    symbol: string,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to mini 24hr mini ticker in spot markets.
-   */
-public subscribeSpotAllMini24hrTickers(
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to 24hr ticker for a symbol in spot markets.
-   */
-public subscribeSpotSymbol24hrTicker(
-    symbol: string,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to 24hr ticker in spot markets.
-   */
-public subscribeSpotAll24hrTickers(forceNewConnection?: boolean): WebSocket
-⋮----
-/**
-   * Subscribe to best bid/ask for symbol in spot markets.
-   */
-public subscribeSpotSymbolBookTicker(
-    symbol: string,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to best bid/ask for all symbols in spot markets.
-   */
-public subscribeSpotAllBookTickers(forceNewConnection?: boolean): WebSocket
-⋮----
-/**
-   * Subscribe to top bid/ask levels for symbol in spot markets.
-   */
-public subscribeSpotPartialBookDepth(
-    symbol: string,
-    levels: 5 | 10 | 20,
-    updateMs: 1000 | 100 = 1000,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to spot orderbook depth updates to locally manage an order book.
-   */
-public subscribeSpotDiffBookDepth(
-    symbol: string,
-    updateMs: 1000 | 100 = 1000,
-    forceNewConnection?: boolean,
-  ): WebSocket
-⋮----
-/**
-   * Subscribe to a spot user data stream. Use REST client to generate and persist listen key.
-   * Supports spot, margin & isolated margin listen keys.
-   */
-public subscribeSpotUserDataStreamWithListenKey(
-    listenKey: string,
-    forceNewConnection?: boolean,
-    isReconnecting?: boolean,
-  ): WebSocket | undefined
-⋮----
-// Start & store timer to keep alive listen key (and handle expiration)
-⋮----
-/**
-   * Subscribe to spot user data stream - listen key is automaticallyr generated. Calling multiple times only opens one connection.
-   */
-public async subscribeSpotUserDataStream(
-    forceNewConnection?: boolean,
-    isReconnecting?: boolean,
-  ): Promise<WebSocket | undefined>
-⋮----
-/**
-   * Subscribe to margin user data stream - listen key is automatically generated.
-   */
-public async subscribeMarginUserDataStream(
-    forceNewConnection?: boolean,
-    isReconnecting?: boolean,
-  ): Promise<WebSocket | undefined>
-⋮----
-// Start & store timer to keep alive listen key (and handle expiration)
-⋮----
-/**
-   * Subscribe to isolated margin user data stream - listen key is automatically generated.
-   */
-public async subscribeIsolatedMarginUserDataStream(
-    symbol: string,
-    forceNewConnection?: boolean,
-    isReconnecting?: boolean,
-  ): Promise<WebSocket | undefined>
-⋮----
-// Start & store timer to keep alive listen key (and handle expiration)
-⋮----
-/**
-   * --------------------------
-   * End of SPOT market websocket streams
-   * --------------------------
-   **/
-⋮----
-/**
-   * Subscribe to USD-M Futures user data stream - listen key is automatically generated.
-   */
-public async subscribeUsdFuturesUserDataStream(
-    isTestnet?: boolean,
-    forceNewConnection?: boolean,
-    isReconnecting?: boolean,
-  ): Promise<WebSocket | undefined>
-⋮----
-// Necessary so client knows this is a reconnect
-⋮----
-// Start & store timer to keep alive listen key (and handle expiration)
-⋮----
-/**
-   * Subscribe to COIN-M Futures user data stream - listen key is automatically generated.
-   */
-public async subscribeCoinFuturesUserDataStream(
-    isTestnet?: boolean,
-    forceNewConnection?: boolean,
-    isReconnecting?: boolean,
-  ): Promise<WebSocket | undefined>
-⋮----
-// Necessary so client knows this is a reconnect
-⋮----
-// Start & store timer to keep alive listen key (and handle expiration)
 
 ================
 File: src/types/websockets/ws-api-requests.ts
