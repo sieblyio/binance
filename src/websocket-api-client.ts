@@ -1729,8 +1729,21 @@ If you are latency sensitive, consider using Ed25519 keys instead. For more info
       return;
     }
 
-    this.clearUserDataStreamTimers(wsKey);
-    delete this.subscribedUserDataStreamState[wsKey];
+    // If connection closes and we have a record of subscribing to user data stream on this connection, then we can assume it was likely an unintentional disconnect and we should attempt to resubscribe when it reconnects
+    if (this.subscribedUserDataStreamState[wsKey]) {
+      this.logger.error(
+        'handleWSCloseEvent() -> detected close on connection with active user data stream subscription, will attempt to resubscribe when it reconnects',
+        {
+          ...WS_LOGGER_CATEGORY,
+          wsKey,
+        },
+      );
+
+      if (this.subscribeUserDataStream[wsKey]?.refreshTimeout) {
+        clearTimeout(this.subscribeUserDataStream[wsKey].refreshTimeout);
+        delete this.subscribeUserDataStream[wsKey].refreshTimeout;
+      }
+    }
   }
 
   private handleWSReconnectedEvent(params: { wsKey: WsKey }) {
