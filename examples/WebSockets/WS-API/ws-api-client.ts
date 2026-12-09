@@ -241,6 +241,7 @@ async function main() {
   // SPOT - Trading requests
   try {
     const response = await wsClient.submitNewSpotOrder({
+      timestamp: Date.now(),
       symbol: 'BTCUSDT',
       side: 'SELL',
       type: 'LIMIT',
@@ -497,6 +498,7 @@ async function main() {
 
   try {
     const response = await wsClient.getSpotAllOrders({
+      timestamp: Date.now(),
       symbol: 'BTCUSDT',
       limit: 10,
     });
@@ -507,6 +509,7 @@ async function main() {
 
   try {
     const response = await wsClient.getSpotAllOrderLists({
+      timestamp: Date.now(),
       limit: 10,
     });
     console.log('getSpotAllOrderLists response: ', response);
@@ -516,6 +519,7 @@ async function main() {
 
   try {
     const response = await wsClient.getSpotMyTrades({
+      timestamp: Date.now(),
       symbol: 'BTCUSDT',
       limit: 10,
     });
@@ -526,7 +530,9 @@ async function main() {
 
   try {
     const response = await wsClient.getSpotPreventedMatches({
+      timestamp: Date.now(),
       symbol: 'BTCUSDT',
+      orderId: 12345678,
     });
     console.log('getSpotPreventedMatches response: ', response);
   } catch (e) {
@@ -535,6 +541,7 @@ async function main() {
 
   try {
     const response = await wsClient.getSpotAllocations({
+      timestamp: Date.now(),
       symbol: 'BTCUSDT',
       orderId: 12345678,
     });
@@ -699,7 +706,7 @@ async function main() {
       type: 'STOP',
       timeInForce: 'GTC',
       price: '100000.10000000',
-      stopPrice: '100000.10000000',
+      triggerPrice: '100000.10000000',
       quantity: '0.00847000',
       timestamp: Date.now(),
     });

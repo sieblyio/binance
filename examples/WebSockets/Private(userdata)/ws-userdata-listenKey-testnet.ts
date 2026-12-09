@@ -4,7 +4,8 @@ import {
   isWsFormattedSpotUserDataEvent,
   isWsFormattedSpotUserDataExecutionReport,
   isWsFormattedUserDataEvent,
-  WebsocketClient,
+  WebsocketAPIClient,
+  WS_KEY_MAP,
   WsUserDataEvents,
 } from '../../../src/index';
 
@@ -34,7 +35,7 @@ import {
     },
   };
 
-  const wsClient = new WebsocketClient(
+  const wsApiClient = new WebsocketAPIClient(
     {
       api_key: key,
       api_secret: secret,
@@ -43,6 +44,7 @@ import {
     },
     logger,
   );
+  const wsClient = wsApiClient.getWSClient();
 
   // If you prefer, you can receive raw unprocessed data without the "beautifier":
   // wsClient.on('message', (data) => {
@@ -87,7 +89,7 @@ import {
   // Beautified/formatted events from binance:
   wsClient.on('formattedMessage', (data) => {
     // The wsKey can be parsed to determine the type of message (what websocket it came from)
-    // if (!Array.isArray(data) && data.wsKey.includes('userData')) {
+    // if (!Array.isArray(data) && (data.wsKey.includes('userData') || data.wsKey === WS_KEY_MAP.mainWSAPI)) {
     //   return onUserDataEvent(data);
     // }
 
@@ -130,9 +132,10 @@ import {
     console.error('ws saw error: ', data);
   });
 
-  wsClient.subscribeSpotUserDataStream();
-  // wsClient.subscribeMarginUserDataStream();
-  // wsClient.subscribeIsolatedMarginUserDataStream('BTCUSDT');
+  wsApiClient
+    .subscribeUserDataStream(WS_KEY_MAP.mainWSAPI)
+    .catch(console.error);
+  // Margin listen-token streams are production-only; there is no documented testnet.
   // wsClient.subscribeUsdFuturesUserDataStream();
 
   // setTimeout(() => {

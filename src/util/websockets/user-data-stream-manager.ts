@@ -140,6 +140,10 @@ export class UserDataStreamManager {
       wsKey,
     );
 
+    const isTestnet =
+      this.getWsClientOptionsfn().testnet === true ||
+      getLegacyWsKeyContext(derivedWsKey)?.isTestnet === true;
+
     const wsState = this.getWsStore().get(derivedWsKey, true);
     if (
       !forceNewConnection &&
@@ -199,6 +203,8 @@ export class UserDataStreamManager {
         market,
         connectResult.ws,
         derivedWsKey,
+        symbol,
+        isTestnet,
       );
 
       return connectResult;
@@ -362,6 +368,7 @@ export class UserDataStreamManager {
             ws,
             derivedWsKey,
             symbol,
+            isTestnet,
           ),
         reconnectDelaySeconds,
       );

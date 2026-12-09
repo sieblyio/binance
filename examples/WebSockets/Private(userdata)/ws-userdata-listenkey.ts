@@ -147,8 +147,7 @@ import {
    * listen key workflow.
    *
    * Note: the listen key workflow is deprecated for "spot" markets. Use the
-   * WebSocket API `userDataStream.subscribe` workflow instead (only available
-   * in spot right now). See `subscribeUserDataStream()` in the WebsocketAPIClient.
+   * WebSocket API `userDataStream.subscribe` workflow instead. See `subscribeUserDataStream()` in the WebsocketAPIClient.
    *
    * Each method below opens a dedicated WS connection attached to an automatically
    * fetched listen key (a session for your user data stream).
@@ -158,13 +157,10 @@ import {
 
   /**
    * Note: for spot markets, the listen key workflow is deprecated. Use the
-   * WebSocket API `userDataStream.subscribe` workflow instead (only available
-   * in spot right now). See `subscribeUserDataStream()` in the WebsocketAPIClient.
+   * WebSocket API `userDataStream.subscribe` workflow instead. See `subscribeUserDataStream()` in the WebsocketAPIClient.
    */
-  // Deprecated, see above: wsClient.subscribeSpotUserDataStream();
-  // Deprecated, see above: wsClient.subscribeSpotUserDataStream('main2');
-  // Deprecated, see above: wsClient.subscribeCrossMarginUserDataStream();
-  // Deprecated, see above: wsClient.subscribeIsolatedMarginUserDataStream('BTCUSDC');
+  // Spot: see ws-userdata-wsapi.ts for WebsocketAPIClient.subscribeUserDataStream().
+  // Margin: see ws-userdata-wsapi-margin.ts for WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.marginUserData).
 
   /**
    * Futures

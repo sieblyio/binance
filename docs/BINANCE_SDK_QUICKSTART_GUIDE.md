@@ -205,11 +205,14 @@ siebly:
         summary: Browse SDK source, releases, issues, and endpoint coverage from GitHub.
         href: https://github.com/sieblyio/binance
 -->
+
 # Binance SDK Quickstart Guide
 
 <!-- siebly:website-omit:start -->
+
 > [!TIP]
 > This guide can be read in tutorial format on the Siebly Website: [Binance JavaScript REST API & WebSocket Tutorial](https://siebly.io/sdk/binance/javascript/tutorial)
+
 <!-- siebly:website-omit:end -->
 
 This guide walks through key pieces of a Binance REST API, WebSocket & WebSocket API integration using [`binance`](https://www.npmjs.com/package/binance), the Binance JavaScript and TypeScript SDK by Siebly.io. It also covers HTTP, HTTPS, and SOCKS proxy configuration for REST API calls, streams, and user-data helpers.
@@ -228,6 +231,7 @@ The SDK handles request building and connectivity for you, including request sig
 ---
 
 <!-- siebly:section id="why-use-the-sdk" -->
+
 ## Why use the SDK
 
 A stable Binance integration is more than a handful of HTTP requests. Binance splits behavior across product groups, transports, key types, and environments:
@@ -246,6 +250,7 @@ Most of that work is handled for you, while the grouping & naming stays close to
 ---
 
 <!-- siebly:section id="install-and-api-keys" -->
+
 ## Install and API keys
 
 If you do not have Node.js installed yet, install it first. The SDK is published to both [GitHub](https://github.com/sieblyio/binance) and [npm](https://www.npmjs.com/package/binance), and can therefore be installed with your favourite Node.js compatible package manager.
@@ -306,6 +311,7 @@ If you are only testing public endpoints, you do not need any keys at all.
 ---
 
 <!-- siebly:section id="products-and-clients" -->
+
 ## Products and clients
 
 Binance is not one single API. The SDK splits API clients around Binance's product groups:
@@ -331,6 +337,7 @@ As a rule of thumb:
 For a complete method map, see [docs/endpointFunctionList.md](./endpointFunctionList.md). If any endpoints or properties seem to be missing, please open an issue on GitHub and we'll look into it. Targeted PRs are also welcome.
 
 <!-- siebly:section id="rest-api-streams-listen-keys-and-websocket-api" -->
+
 ### REST API, streams, listen keys, and WebSocket API
 
 Binance uses several related but different integration patterns. It helps to keep them separate:
@@ -362,6 +369,7 @@ Use the REST API when you want maximum endpoint coverage, simple one-off calls, 
 ---
 
 <!-- siebly:section id="start-building-first-calls" -->
+
 ## Start building: first calls
 
 If you only want the fastest path to a working integration, start here.
@@ -369,6 +377,7 @@ If you only want the fastest path to a working integration, start here.
 ### 1. First Spot REST API request
 
 <!-- siebly:snippet id="spot-rest" -->
+
 ```typescript
 import { MainClient } from 'binance';
 
@@ -404,6 +413,7 @@ See also: [Spot public REST API example](../examples/Rest/Spot/rest-spot-public.
 ### 2. First public Spot WebSocket stream
 
 <!-- siebly:snippet id="public-websocket" -->
+
 ```typescript
 import { WebsocketClient, WS_KEY_MAP } from 'binance';
 
@@ -431,6 +441,7 @@ See also: [Spot trades WebSocket example](../examples/WebSockets/Public/ws-publi
 For Spot user data streams, prefer the WebSocket API user data flow. It avoids the older Spot listen-key flow and keeps the stream on a managed WebSocket API connection.
 
 <!-- siebly:snippet id="user-data" -->
+
 ```typescript
 import { WebsocketAPIClient, WS_KEY_MAP } from 'binance';
 
@@ -468,6 +479,7 @@ See also: [Spot user data stream over WebSocket API](<../examples/WebSockets/Pri
 ### 4. First Spot order over REST API
 
 <!-- siebly:snippet id="spot-order" -->
+
 ```typescript
 import { MainClient } from 'binance';
 
@@ -507,6 +519,7 @@ See also: [Spot private trading example](../examples/Rest/Spot/rest-spot-private
 For strategy testing, `demoTrading: true` is usually more realistic than testnet because demo trading uses live market data with simulated trading.
 
 <!-- siebly:snippet id="futures-order" -->
+
 ```typescript
 import { USDMClient } from 'binance';
 
@@ -540,6 +553,7 @@ See also: [USD-M Futures demo trading example](../examples/Rest/Futures/rest-usd
 The WebSocket API lets you send requests over a persistent WebSocket connection and await responses, similar to REST API calls. This is useful for lower-latency workflows and for WebSocket API-only features.
 
 <!-- siebly:snippet id="ws-api" -->
+
 ```typescript
 import { WebsocketAPIClient } from 'binance';
 
@@ -574,6 +588,7 @@ See also: [WebSocket API client example](../examples/WebSockets/WS-API/ws-api-cl
 ---
 
 <!-- siebly:section id="spot-margin-and-wallet-rest-api" -->
+
 ## Spot, Margin, and Wallet REST API
 
 Most Binance integrations start with `MainClient`. It covers Spot trading and many account APIs under Binance's main REST API families.
@@ -847,6 +862,7 @@ Withdrawal calls are intentionally not shown as a quickstart. Use withdrawal per
 ---
 
 <!-- siebly:section id="futures-rest-api" -->
+
 ## Futures REST API
 
 Binance Futures are split into USD-M and COIN-M product groups. Use the dedicated client for the product you are integrating.
@@ -1032,6 +1048,7 @@ See also:
 ---
 
 <!-- siebly:section id="portfolio-margin-rest-api" -->
+
 ## Portfolio Margin REST API
 
 Portfolio Margin has its own account model and a dedicated `PortfolioClient`.
@@ -1100,6 +1117,7 @@ See also:
 ---
 
 <!-- siebly:section id="websocket-streams" -->
+
 ## WebSocket Streams
 
 Use `WebsocketClient` when you want event-driven updates instead of polling the REST API. It is the shared client for public market streams and for the product areas where Binance still uses listen-key style user data streams.
@@ -1196,7 +1214,10 @@ ws.subscribe(
 );
 
 // Regular market data: trades, mark price, klines, mini tickers, liquidations.
-ws.subscribe(['btcusdt@aggTrade', 'btcusdt@markPrice', 'btcusdt@kline_1m'], WS_KEY_MAP.usdmMarket);
+ws.subscribe(
+  ['btcusdt@aggTrade', 'btcusdt@markPrice', 'btcusdt@kline_1m'],
+  WS_KEY_MAP.usdmMarket,
+);
 ```
 
 See also:
@@ -1225,6 +1246,7 @@ COIN-M symbols and stream names are not the same as Spot or USD-M symbols. Treat
 ---
 
 <!-- siebly:section id="user-data-streams" -->
+
 ## User Data Streams
 
 User data streams are how Binance pushes private account events: order updates, execution updates, balance changes, position changes, margin events, and listen-key or subscription expiry events.
@@ -1313,7 +1335,7 @@ wsClient.on('reconnected', ({ wsKey }) => {
 await wsApi.subscribeUserDataStream(WS_KEY_MAP.marginUserData);
 ```
 
-For margin, the SDK handles the listen-token workflow used by Binance's margin WebSocket API user data endpoint.
+For accounts eligible for Margin listen tokens, this helper handles cross margin and token renewal; it does not accept an isolated-margin symbol. New or migrated accounts use the v2 Margin stream instead. See the [Spot and Margin migration notes](../README.md#retired-spot-and-margin-listen-key-helpers) for account eligibility, isolated-margin scope, and the available v2 REST helpers.
 
 ### Futures user data streams with `WebsocketClient`
 
@@ -1374,7 +1396,9 @@ ws.on('reconnected', ({ wsKey }) => {
 
 ws.on('exception', console.error);
 
-await ws.subscribePortfolioMarginUserDataStream(WS_KEY_MAP.portfolioMarginUserData);
+await ws.subscribePortfolioMarginUserDataStream(
+  WS_KEY_MAP.portfolioMarginUserData,
+);
 ```
 
 See also:
@@ -1386,6 +1410,7 @@ See also:
 ---
 
 <!-- siebly:section id="websocket-api" -->
+
 ## WebSocket API
 
 Binance's WebSocket API is a request/response API over a persistent WebSocket connection. It is useful when you want lower request overhead than REST API calls, or when a Binance feature is exposed through the WebSocket API flow.
@@ -1445,6 +1470,7 @@ Submit a Spot order over the WebSocket API:
 
 ```typescript
 await wsApi.submitNewSpotOrder({
+  timestamp: Date.now(),
   symbol: 'BTCUSDT',
   side: 'BUY',
   type: 'LIMIT',
@@ -1490,6 +1516,7 @@ See also:
 ---
 
 <!-- siebly:section id="environments-and-special-endpoints" -->
+
 ## Environments and Special Endpoints
 
 ### Demo trading
@@ -1543,6 +1570,7 @@ Market maker endpoints are for supported futures products. They are not a genera
 ---
 
 <!-- siebly:section id="proxies" -->
+
 ## Proxies for REST API and WebSocket
 
 Use a proxy when the process needs a fixed egress IP, must cross an approved corporate network, or has a controlled network failover path. A proxy does not select a Binance product, enable a market-maker endpoint, change account eligibility, or replace the `testnet` and `demoTrading` options.
@@ -1749,6 +1777,7 @@ See also:
 ---
 
 <!-- siebly:section id="production-notes" -->
+
 ## Production Notes
 
 Before a Binance integration trades unattended, these are the parts worth making explicit.
@@ -1861,7 +1890,9 @@ import { WebsocketClient } from 'binance';
 
 const ws = new WebsocketClient({
   customParseJSONFn: (rawEvent) => {
-    return JSON.parse(rawEvent.replace(/"orderId":\s*(\d+)/g, '"orderId":"$1"'));
+    return JSON.parse(
+      rawEvent.replace(/"orderId":\s*(\d+)/g, '"orderId":"$1"'),
+    );
   },
 });
 ```
@@ -1871,6 +1902,7 @@ See also: [custom parser example](../examples/WebSockets/Misc/ws-custom-parser.t
 ---
 
 <!-- siebly:section id="faq" -->
+
 ## FAQ
 
 **Which REST API client should I use?**
@@ -1929,6 +1961,7 @@ No. This guide covers the common first steps and production concerns. For full m
 ---
 
 <!-- siebly:section id="next-steps" -->
+
 ## Next steps
 
 If you want to learn more about integrating with Binance APIs and WebSockets:

@@ -395,6 +395,31 @@ client
 
 See [portfolio-client.ts](./src/portfolio-client.ts) for further information.
 
+### Edge runtimes / native fetch (optional)
+
+REST clients accept `customFetchFn`; axios remains the default transport.
+
+```typescript
+import { MainClient } from 'binance';
+
+const client = new MainClient({
+  api_key: process.env.API_KEY,
+  api_secret: process.env.API_SECRET,
+  customFetchFn: fetch,
+});
+
+// Cloudflare Workers service binding / egress fetcher:
+const workerClient = new MainClient({
+  api_key: env.API_KEY,
+  api_secret: env.API_SECRET,
+  customFetchFn: (url, init) => env.MY_FETCHER.fetch(url, init),
+});
+```
+
+A wrapper can add an AbortSignal or `cache: 'no-store'`. Axios request options, adapters, agents and interceptors are ignored in this mode, except `timeout`, which uses `AbortSignal.timeout()` when available. HTTP errors retain the SDK's parsed error shape; errors thrown by your fetch function pass through unchanged. `CustomFetch`, `CustomFetchRequestInit` and `CustomFetchResponse` are exported structural types. For internally created REST clients, pass `restOptions: { customFetchFn: fetch }` to `WebsocketClient` or `WebsocketAPIClient`.
+
+Runtime transport headers (e.g. User-Agent, Accept-Encoding) can differ between axios and fetch.
+
 ## WebSockets
 
 ### WebSocket Consumers
@@ -504,14 +529,45 @@ wsClient.subscribe(
   'main',
 );
 
-// USD-M Futures and Portfolio Margin user data streams use listen keys.
+// USD-M Futures, COIN-M Futures and Portfolio Margin user data streams use listen keys.
 wsClient.subscribeUsdFuturesUserDataStream();
+wsClient.subscribeCoinFuturesUserDataStream();
 wsClient.subscribePortfolioMarginUserDataStream();
 ```
 
 For Spot account and order updates, call `subscribeUserDataStream(WS_KEY_MAP.mainWSAPI)` on a `WebsocketAPIClient`. See the [Spot user data example](./examples/WebSockets/Private(userdata)/ws-userdata-wsapi.ts) or the [cross margin example](./examples/WebSockets/Private(userdata)/ws-userdata-wsapi-margin.ts).
 
 See [websocket-client.ts](./src/websocket-client.ts) for further information.
+
+#### Futures user data stream lifecycle
+
+`subscribeUsdFuturesUserDataStream()` and `subscribeCoinFuturesUserDataStream()` resolve `undefined` if the REST listen-key request fails. The client logs the failure and emits `exception`; it does not retry the initial subscription automatically. Later respawns are retried. Socket connection failures can still reject the promise.
+
+Each subscribe call requests a listen key from REST. When Binance returns the same active key, the existing socket is reused, although the shared connection layer logs `Refused to connect to ws with existing active connection` at error level. Prefer subscribing once per stream.
+
+After a successful respawn, `reconnected` is the signal to reconcile account state. Socket drops and `listenKeyExpired` normally emit `reconnecting` first; keepalive failure paths may emit `close` instead.
+
+Unsubscribe closes the socket and clears keepalive/retry timers. It does not delete the listen key on Binance. To invalidate it, separately call `USDMClient.closeFuturesUserDataListenKey()` or `CoinMClient.closeFuturesUserDataListenKey()`. Pass the same wsKey to subscribe and unsubscribe, including `usdmTestnet`, `usdmTestnetPrivate`, or `coinmTestnet` when explicitly selected.
+
+#### Retired Spot and Margin listen-key helpers
+
+Binance retired the Spot `/api/v3/userDataStream` and cross/isolated Margin `/sapi/v1/userDataStream` endpoints on February 20, 2026. Their SDK helpers remain available with deprecation tags for compatibility. See the [Spot changelog](https://developers.binance.com/en/docs/products/spot/CHANGELOG#2026-01-21) and [Margin changelog](https://developers.binance.com/en/docs/products/margin-trading/change-log#2026-01-21).
+
+For Spot, use the [WS API user data stream](https://developers.binance.com/docs/binance-spot-api-docs/websocket-api/user-data-stream-requests). Ed25519 keys use `session.logon` then `userDataStream.subscribe`; HMAC/RSA keys use `userDataStream.subscribe.signature`. No listen-key keepalive is needed.
+
+```typescript
+const spot = new WebsocketAPIClient({
+  api_key: process.env.API_KEY,
+  api_secret: process.env.API_SECRET,
+});
+spot.getWSClient().on('message', console.log);
+await spot.subscribeUserDataStream(WS_KEY_MAP.mainWSAPI);
+await spot.unsubscribeUserDataStream(WS_KEY_MAP.mainWSAPI);
+```
+
+For eligible Margin accounts, use `WebsocketAPIClient.subscribeUserDataStream(WS_KEY_MAP.marginUserData)`. It creates a cross-margin listen token, subscribes with `userDataStream.subscribe.listenToken` and refreshes the token before expiry. See [ws-userdata-wsapi-margin.ts](<./examples/WebSockets/Private(userdata)/ws-userdata-wsapi-margin.ts>). Margin listen-token streams are production-only; there is no documented testnet.
+
+New or migrated Margin accounts must use the v2 stream instead. `MainClient.getMarginUserDataListenKeyV2()`, `keepAliveMarginUserDataListenKeyV2()` and `closeMarginUserDataListenKeyV2()` expose its REST lifecycle; connect to `wss://fstream.binance.com/private/ws/<listenKey>`. Binance's [November 24 update](https://developers.binance.com/en/docs/products/margin-trading/change-log#2026-11-24) includes isolated events in this stream without a separate isolated key. Automatic v2 lifecycle management is not built in yet. Futures listen-key streams are unaffected.
 
 #### Preserving large integers in WebSocket messages
 
@@ -579,6 +635,8 @@ Each call to this method is wrapped in a promise, which you can async await for 
 The WebSocket API is also available in a promise-wrapped REST-like format. Either, as above, await any calls to `sendWSAPIRequest(...)`, or directly use the convenient WebsocketAPIClient. This class is very similar to existing REST API classes (such as the MainClient or USDMClient).
 
 It provides one function per endpoint, feels like a REST API and will automatically route your request via an automatically persisted, authenticated and health-checked WebSocket API connection.
+
+Known limitation: if an automatic Ed25519 `session.logon` is rejected, the SDK emits `exception`, but requests awaiting authentication can remain pending. A reconnect is not a reliable recovery. Monitor `exception` and apply an application-level timeout; a timeout alone does not cancel the underlying request. Correct the credentials or IP restrictions and recreate the client before retrying.
 
 Below is an example showing how easy it is to use the WebSocket API without any concern for the complexity of managing WebSockets.
 

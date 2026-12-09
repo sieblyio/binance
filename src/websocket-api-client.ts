@@ -1338,9 +1338,9 @@ export class WebsocketAPIClient {
   clearUserDataStreamTimers(wsKey: WSAPIWsKey) {
     // Just in case the refresh timer is still running
     // Harmless given one connection, but still unnecessary
-    if (this.subscribeUserDataStream[wsKey]?.refreshTimeout) {
-      clearTimeout(this.subscribeUserDataStream[wsKey].refreshTimeout);
-      delete this.subscribeUserDataStream[wsKey].refreshTimeout;
+    if (this.subscribedUserDataStreamState[wsKey]?.refreshTimeout) {
+      clearTimeout(this.subscribedUserDataStreamState[wsKey].refreshTimeout);
+      delete this.subscribedUserDataStreamState[wsKey].refreshTimeout;
     }
 
     if (this.subscribedUserDataStreamState[wsKey]?.respawnTimeout) {
@@ -1484,6 +1484,7 @@ export class WebsocketAPIClient {
   ): Promise<WSAPIResponse<{ listenKey: string }>> {
     const resolvedWsKey = this.options.testnet ? getTestnetWsKey(wsKey) : wsKey;
 
+    this.clearUserDataStreamTimers(resolvedWsKey);
     delete this.subscribedUserDataStreamState[resolvedWsKey];
     return this.wsClient.sendWSAPIRequest(
       resolvedWsKey,
@@ -1654,7 +1655,10 @@ If you are latency sensitive, consider using Ed25519 keys instead. For more info
     wsKey: WSAPIWsKey,
     isRefreshingToken: boolean,
   ) {
-    const subscribeState = this.getSubscribedUserDataStreamState(wsKey);
+    const subscribeState = this.subscribedUserDataStreamState[wsKey];
+    if (!subscribeState) {
+      return;
+    }
 
     const respawnDelayInSeconds =
       this.options.resubscribeUserDataStreamDelaySeconds;
@@ -1685,6 +1689,9 @@ If you are latency sensitive, consider using Ed25519 keys instead. For more info
         subscribeAttempts,
       });
     } catch (e) {
+      if (!this.subscribedUserDataStreamState[wsKey]) {
+        return;
+      }
       this.logger.error(
         'tryResubscribeUserDataStream() exception - retry after timeout',
         {
@@ -1755,9 +1762,9 @@ If you are latency sensitive, consider using Ed25519 keys instead. For more info
     }
 
     // Clear token refresh timer, just in case. No need on a dead & potentially respawning connection
-    if (this.subscribeUserDataStream[wsKey]?.refreshTimeout) {
-      clearTimeout(this.subscribeUserDataStream[wsKey].refreshTimeout);
-      delete this.subscribeUserDataStream[wsKey].refreshTimeout;
+    if (this.subscribedUserDataStreamState[wsKey]?.refreshTimeout) {
+      clearTimeout(this.subscribedUserDataStreamState[wsKey].refreshTimeout);
+      delete this.subscribedUserDataStreamState[wsKey].refreshTimeout;
     }
 
     // Feature enabled

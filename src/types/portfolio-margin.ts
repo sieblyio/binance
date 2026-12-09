@@ -213,6 +213,103 @@ export interface QueryPortfolioAllUMAlgoOrdersReq {
   limit?: number;
 }
 
+export interface NewPortfolioCMAlgoOrderReq {
+  algoType: 'CONDITIONAL';
+  symbol: string;
+  side: 'BUY' | 'SELL';
+  positionSide?: 'BOTH' | 'LONG' | 'SHORT';
+  type: PMStrategyType;
+  timeInForce?: 'IOC' | 'GTC' | 'FOK' | 'GTX';
+  quantity?: string;
+  price?: string;
+  triggerPrice?: string;
+  workingType?: PMWorkingType;
+  priceMatch?: PMPriceMatch;
+  closePosition?: 'true' | 'false';
+  priceProtect?: 'true' | 'false';
+  reduceOnly?: 'true' | 'false';
+  activatePrice?: string;
+  callbackRate?: string;
+  clientAlgoId?: string;
+  newOrderRespType?: 'ACK' | 'RESULT';
+  selfTradePreventionMode?: PMSelfTradePreventionMode;
+  recvWindow?: number;
+}
+
+export interface PortfolioCMAlgoOrder {
+  algoId: number;
+  clientAlgoId: string;
+  algoType: string;
+  orderType: string;
+  symbol: string;
+  side: string;
+  positionSide: string;
+  timeInForce: string;
+  quantity: string;
+  algoStatus: string;
+  triggerPrice: string;
+  price: string;
+  selfTradePreventionMode: string;
+  workingType: string;
+  priceMatch: string;
+  closePosition: boolean;
+  priceProtect: boolean;
+  reduceOnly: boolean;
+  createTime: number;
+  updateTime: number;
+  triggerTime: number;
+  goodTillDate: number;
+}
+
+export interface NewPortfolioCMAlgoOrderResponse extends PortfolioCMAlgoOrder {
+  activatePrice?: string;
+  callbackRate?: string;
+}
+
+export interface PortfolioCMQueryAlgoOrderResponse
+  extends PortfolioCMAlgoOrder {
+  actualOrderId: string;
+  actualPrice: string;
+}
+
+export interface CancelPortfolioCMAlgoOrderReq {
+  algoId?: number;
+  clientAlgoId?: string;
+  recvWindow?: number;
+}
+
+export interface PortfolioCMCancelAlgoOrderResponse {
+  complete: boolean;
+}
+
+export interface CancelAllPortfolioCMAlgoOpenOrdersReq {
+  symbol: string;
+  recvWindow?: number;
+}
+
+export interface QueryPortfolioCMAlgoOrderReq {
+  algoId?: number;
+  clientAlgoId?: string;
+  recvWindow?: number;
+}
+
+export interface QueryPortfolioCMAlgoOpenOrdersReq {
+  algoType?: 'CONDITIONAL';
+  symbol?: string;
+  algoId?: number;
+  recvWindow?: number;
+}
+
+/** The query time period must be less than 7 days; defaults to the recent 7 days. */
+export interface QueryPortfolioAllCMAlgoOrdersReq {
+  symbol: string;
+  algoId?: number;
+  startTime?: number;
+  endTime?: number;
+  limit?: number; // Default 500; max 1000
+  recvWindow?: number;
+}
+
 export interface NewPortfolioCMOrderReq {
   symbol: string;
   side: 'BUY' | 'SELL';
@@ -1517,6 +1614,22 @@ export interface PortfolioUMAccountPositionV2 {
   positionAmt: string; // position amount
   updateTime: number; // last update time
   notional: string; // position notional value
+}
+
+export interface GetPortfolioCMHistoryDownloadIdReq {
+  startTime: number; // Timestamp in ms
+  endTime: number; // Timestamp in ms
+  recvWindow?: number;
+}
+
+export interface GetPortfolioCMDownloadLinkReq {
+  downloadId: string;
+  recvWindow?: number;
+}
+
+export interface DownloadIdResponse {
+  avgCostTimestampOfLast30d: number; // Average time taken for data download in the past 30 days
+  downloadId: string;
 }
 
 export interface DownloadLinkResponse {

@@ -6,7 +6,7 @@ import { MainClient } from 'binance';
 // This Binance API SDK is available on npm via "npm install binance"
 // ENDPOINT: sapi/v1/convert/exchangeInfo
 // METHOD: GET
-// PUBLIC: NO
+// PUBLIC: YES
 
 const client = new MainClient({
   api_key: 'insert_api_key_here',

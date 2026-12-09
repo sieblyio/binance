@@ -171,7 +171,7 @@ export interface WSAPITickerBookRequest {
  *
  */
 
-export interface WSAPIAllOrdersRequest {
+export interface WSAPIAllOrdersRequest extends WSAPIRecvWindowTimestamp {
   symbol: string;
   orderId?: number;
   startTime?: number;
@@ -179,14 +179,14 @@ export interface WSAPIAllOrdersRequest {
   limit?: number;
 }
 
-export interface WSAPIAllOrderListsRequest {
+export interface WSAPIAllOrderListsRequest extends WSAPIRecvWindowTimestamp {
   fromId?: number;
   startTime?: number;
   endTime?: number;
   limit?: number;
 }
 
-export interface WSAPIMyTradesRequest {
+export interface WSAPIMyTradesRequest extends WSAPIRecvWindowTimestamp {
   symbol: string;
   orderId?: number;
   startTime?: number;
@@ -195,7 +195,8 @@ export interface WSAPIMyTradesRequest {
   limit?: number;
 }
 
-export interface WSAPIMyPreventedMatchesRequest {
+export interface WSAPIMyPreventedMatchesRequest
+  extends WSAPIRecvWindowTimestamp {
   symbol: string;
   preventedMatchId?: number;
   orderId?: number;
@@ -203,7 +204,7 @@ export interface WSAPIMyPreventedMatchesRequest {
   limit?: number;
 }
 
-export interface WSAPIMyAllocationsRequest {
+export interface WSAPIMyAllocationsRequest extends WSAPIRecvWindowTimestamp {
   symbol: string;
   startTime?: number;
   endTime?: number;
@@ -218,7 +219,7 @@ export interface WSAPIMyAllocationsRequest {
 type SpotPegPriceType = 'PRIMARY_PEG' | 'MARKET_PEG';
 type SpotPegOffsetType = 'PRICE_LEVEL';
 
-export interface WSAPINewSpotOrderRequest {
+export interface WSAPINewSpotOrderRequest extends WSAPIRecvWindowTimestamp {
   symbol: string;
   side: OrderSide;
   type: OrderType;
