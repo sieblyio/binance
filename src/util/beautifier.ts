@@ -240,11 +240,9 @@ export default class Beautifier {
 
     // Kline endpoints return positional arrays, so there are no keys for
     // beautifyValueWithKey to match against. Convert numeric strings directly.
-    // Alpha klines are excluded: AlphaKline is typed as all strings.
     if (
       typeof key === 'string' &&
       /klines$/i.test(key) &&
-      !key.includes('alpha-trade/klines') &&
       Array.isArray(data)
     ) {
       return data.map((row) =>

@@ -1148,11 +1148,11 @@ describe('Beautifier', () => {
         ]);
       });
 
-      it('should not beautify alpha klines responses', () => {
+      it('should beautify alpha klines responses', () => {
         const data = [['1746057600000', '94172.00000000']];
         expect(
           beautifier.beautify(data, 'bapi/defi/v1/public/alpha-trade/klines'),
-        ).toStrictEqual(data);
+        ).toStrictEqual([[1746057600000, 94172]]);
       });
 
       it('should preserve null values in unmapped REST responses', () => {

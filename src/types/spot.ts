@@ -7625,18 +7625,18 @@ export interface AlphaKlinesParams {
 }
 
 export type AlphaKline = [
-  string, // Open time
-  string, // Open price
-  string, // High price
-  string, // Low price
-  string, // Close price
-  string, // Volume
-  string, // Close time
-  string, // Quote asset volume
-  string, // Number of trades
-  string, // Taker buy base asset volume
-  string, // Taker buy quote asset volume
-  string, // Ignore (always "0")
+  numberInString, // Open time
+  numberInString, // Open price
+  numberInString, // High price
+  numberInString, // Low price
+  numberInString, // Close price
+  numberInString, // Volume
+  numberInString, // Close time
+  numberInString, // Quote asset volume
+  numberInString, // Number of trades
+  numberInString, // Taker buy base asset volume
+  numberInString, // Taker buy quote asset volume
+  numberInString, // Ignore (always "0")
 ];
 
 export interface AlphaTickerParams {
