@@ -89,7 +89,7 @@ export interface FuturesCoinMLongShortAccountRatioParams {
 
 export interface GetFuturesAllOrdersParams {
   symbol?: string;
-  orderId?: number;
+  orderId?: number | string;
   startTime?: number;
   endTime?: number;
   limit?: number;
@@ -159,7 +159,7 @@ export interface NewFuturesOrderParams<numberType = number> {
 }
 
 export interface ModifyFuturesOrderParams<numberType = number> {
-  orderId?: number;
+  orderId?: number | string;
   origClientOrderId?: string;
   symbol: string;
   side: OrderSide;
@@ -944,7 +944,7 @@ export interface InsuranceFundBalance {
 }
 
 export interface ModifyOrderParams {
-  orderId?: number;
+  orderId?: number | string;
   origClientOrderId?: string;
   symbol: string;
   side: 'SELL' | 'BUY';
@@ -967,7 +967,7 @@ export interface ModifyOrderParams {
 
 export interface GetFuturesOrderModifyHistoryParams {
   symbol: string;
-  orderId?: number;
+  orderId?: number | string;
   origClientOrderId?: string;
   startTime?: number;
   endTime?: number;
