@@ -200,13 +200,13 @@ export type KlineInterval =
 
 export interface GetOrderParams {
   symbol: string;
-  orderId?: number;
+  orderId?: number | string;
   origClientOrderId?: string;
 }
 
 export interface GetOrderModifyHistoryParams {
   symbol: string;
-  orderId?: number;
+  orderId?: number | string;
   origClientOrderId?: string;
   startTime?: number;
   endTime?: number;
@@ -252,13 +252,13 @@ export interface RecentTradesParams {
 
 export interface CancelOrderParams {
   symbol: string;
-  orderId?: number;
+  orderId?: number | string;
   origClientOrderId?: string;
 }
 
 export interface AmendKeepPriorityParams {
   symbol: string;
-  orderId?: number;
+  orderId?: number | string;
   origClientOrderId?: string;
   newClientOrderId?: string;
   newQty: numberInString;
@@ -339,7 +339,7 @@ export interface SymbolFromPaginatedRequestFromId {
 
 export interface GetAllOrdersParams {
   symbol: string;
-  orderId?: number;
+  orderId?: number | string;
   startTime?: number;
   endTime?: number;
   limit?: number;
