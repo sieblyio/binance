@@ -240,7 +240,11 @@ export default class Beautifier {
 
     // Kline endpoints return positional arrays, so there are no keys for
     // beautifyValueWithKey to match against. Convert numeric strings directly.
-    if (typeof key === 'string' && /klines$/i.test(key) && Array.isArray(data)) {
+    if (
+      typeof key === 'string' &&
+      /klines$/i.test(key) &&
+      Array.isArray(data)
+    ) {
       return data.map((row) =>
         Array.isArray(row)
           ? row.map((val) =>
