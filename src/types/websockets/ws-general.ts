@@ -41,6 +41,15 @@ export interface WsSharedBase {
   streamName: string;
 }
 
+export type TradingSessionEventType =
+  | 'EquityUpdate'
+  | 'CommodityUpdate'
+  | 'KR_EquityUpdate'
+  | 'HK_EquityUpdate'
+  | 'CN_EquityUpdate'
+  | 'TW_EquityUpdate'
+  | 'FXUpdate';
+
 export interface WsResponse {
   type: 'message';
   data: {
@@ -90,6 +99,7 @@ export type WsMarketUSDMTopic =
   | 'ticker'
   | 'forceOrder'
   | 'compositeIndex'
+  | 'tradingSession'
   | 'contractInfo'
   | 'assetIndex';
 

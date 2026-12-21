@@ -1,3 +1,11 @@
+const tradingSessionEventMap = {
+  e: 'eventType',
+  E: 'eventTime',
+  t: 'sessionStartTime',
+  T: 'sessionEndTime',
+  S: 'sessionType',
+};
+
 const rollingTickerEventMap = {
   e: 'eventType',
   E: 'eventTime',
@@ -780,6 +788,13 @@ export const BEAUTIFIER_EVENT_MAP = {
     l: 'marginLevel',
     s: 'status',
   },
+  EquityUpdateEvent: tradingSessionEventMap,
+  CommodityUpdateEvent: tradingSessionEventMap,
+  KR_EquityUpdateEvent: tradingSessionEventMap,
+  HK_EquityUpdateEvent: tradingSessionEventMap,
+  CN_EquityUpdateEvent: tradingSessionEventMap,
+  TW_EquityUpdateEvent: tradingSessionEventMap,
+  FXUpdateEvent: tradingSessionEventMap,
   contractInfoEvent: {
     e: 'eventType', // Event Type
     E: 'eventTime', // Event Time
