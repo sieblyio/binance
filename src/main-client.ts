@@ -311,6 +311,7 @@ import {
   GetLockedSubscriptionRecordParams,
   GetMarginAccountBorrowRepayRecordsParams,
   GetMarginCapitalFlowParams,
+  GetMarginCapitalFlowV2Params,
   GetMarginInterestHistoryParams,
   GetMarginInterestRebateBalanceRecordsParams,
   GetMarginLiquidationLoanRepayHistoryParams,
@@ -333,6 +334,7 @@ import {
   GetOCOParams,
   GetOneTimeTransactionStatusParams,
   GetOneTimeTransactionStatusResponse,
+  GetOrderAmendmentsParams,
   GetOrderStatusParams,
   GetPayTradeHistoryParams,
   GetPlanDetailsParams,
@@ -426,6 +428,7 @@ import {
   MarginAccountRecord,
   MarginAvailableInventoryResponse,
   MarginCapitalFlow,
+  MarginCapitalFlowV2Response,
   MarginDelistSchedule,
   MarginInterestHistory,
   MarginInterestRateHistory,
@@ -582,6 +585,7 @@ import {
   SpotExecutionRulesParams,
   SpotExecutionRulesResponse,
   SpotOrder,
+  SpotOrderAmendment,
   SpotOrderBookParams,
   SpotReferencePriceCalculationResponse,
   SpotReferencePriceResult,
@@ -806,7 +810,9 @@ export class MainClient extends BaseRestClient {
   async getServerTime(baseUrlKeyOverride?: BinanceBaseUrlKey): Promise<number> {
     const baseUrlKey = baseUrlKeyOverride || this.getBaseUrlKey();
     const endpoint = getServerTimeEndpoint(baseUrlKey);
-    const response = await this.getForBaseUrl(endpoint, baseUrlKey);
+    const response = baseUrlKeyOverride
+      ? await this.getForBaseUrl(endpoint, baseUrlKeyOverride)
+      : await this.get(endpoint);
     return response.serverTime;
   }
 
@@ -821,17 +827,14 @@ export class MainClient extends BaseRestClient {
   }
 
   getExchangeInfo(params?: ExchangeInfoParams): Promise<ExchangeInfo> {
-    const symbols = params?.symbols && JSON.stringify(params.symbols);
-    const symbol = params?.symbol;
-
-    let urlSuffix = '';
-    if (symbol) {
-      urlSuffix += '?symbol=' + symbol;
-    } else if (symbols) {
-      urlSuffix += '?symbols=' + symbols;
+    const { symbols, ...query } = params ?? {};
+    if (Array.isArray(query.permissions)) {
+      query.permissions = JSON.stringify(query.permissions);
     }
-
-    return this.get('api/v3/exchangeInfo' + urlSuffix);
+    return this.get('api/v3/exchangeInfo', {
+      ...query,
+      ...(!query.symbol && symbols && { symbols: JSON.stringify(symbols) }),
+    });
   }
 
   /**
@@ -1054,6 +1057,13 @@ export class MainClient extends BaseRestClient {
   ): Promise<SpotAmendKeepPriorityResult> {
     this.validateOrderId(params, 'newClientOrderId');
     return this.putPrivate('api/v3/order/amend/keepPriority', params);
+  }
+
+  /** Get the amendment history for a spot order. */
+  getOrderAmendments(
+    params: GetOrderAmendmentsParams,
+  ): Promise<SpotOrderAmendment[]> {
+    return this.getPrivate('api/v3/order/amendments', params);
   }
 
   getOpenOrders(params?: { symbol?: string }): Promise<SpotOrder[]> {
@@ -1633,6 +1643,13 @@ export class MainClient extends BaseRestClient {
     return this.getPrivate('sapi/v1/margin/capital-flow', params);
   }
 
+  /** Query cross or isolated margin capital flows, paginated by fromId. */
+  getMarginCapitalFlowV2(
+    params?: GetMarginCapitalFlowV2Params,
+  ): Promise<MarginCapitalFlowV2Response> {
+    return this.getPrivate('sapi/v2/margin/capital-flow', params);
+  }
+
   /**
    * @deprecated on 2024-01-09, use getMarginAccountBorrowRepayRecords() instead
    */
@@ -1666,24 +1683,38 @@ export class MainClient extends BaseRestClient {
    *
    **/
 
+  /** Get wallet balances and network settings for each coin. */
   getBalances(): Promise<AllCoinsInformationResponse[]> {
     return this.getPrivate('sapi/v1/capital/config/getall');
   }
 
+  /** Submit a withdrawal request. */
   withdraw(params: WithdrawParams): Promise<{ id: string }> {
     return this.postPrivate('sapi/v1/capital/withdraw/apply', params);
   }
 
+  /**
+   * Cancel a pending top-up withdrawal (status 7) with a withdrawals-enabled key.
+   * For travel rule withdrawals, pass the localentity withdrawal history id instead of trId.
+   * Other withdrawal statuses return error -4107. Available from 2027-01-05.
+   */
+  cancelWithdraw(params: { id: string }): Promise<{ success: boolean }> {
+    return this.postPrivate('sapi/v1/capital/withdraw/cancel', params);
+  }
+
+  /** Query wallet withdrawal history. */
   getWithdrawHistory(
     params?: WithdrawHistoryParams,
   ): Promise<WithdrawHistory[]> {
     return this.getPrivate('sapi/v1/capital/withdraw/history', params);
   }
 
+  /** List saved withdrawal addresses. */
   getWithdrawAddresses(): Promise<WithdrawAddress[]> {
     return this.getPrivate('sapi/v1/capital/withdraw/address/list');
   }
 
+  /** Get the withdrawal quota and the amount used. */
   getWithdrawQuota(): Promise<{
     wdQuota: string;
     usedWdQuota: string;
@@ -1691,22 +1722,26 @@ export class MainClient extends BaseRestClient {
     return this.getPrivate('sapi/v1/capital/withdraw/quota');
   }
 
+  /** Query wallet deposit history. */
   getDepositHistory(params?: DepositHistoryParams): Promise<DepositHistory[]> {
     return this.getPrivate('sapi/v1/capital/deposit/hisrec', params);
   }
 
+  /** Get the deposit address for a coin and network. */
   getDepositAddress(
     params: DepositAddressParams,
   ): Promise<DepositAddressResponse> {
     return this.getPrivate('sapi/v1/capital/deposit/address', params);
   }
 
+  /** List deposit addresses for a coin. */
   getDepositAddresses(
     params: DepositAddressListParams,
   ): Promise<DepositAddress[]> {
     return this.getPrivate('sapi/v1/capital/deposit/address/list', params);
   }
 
+  /** Request credit for a deposit after confirming the funds. */
   submitDepositCredit(
     params: SubmitDepositCreditParams,
   ): Promise<SubmitDepositCreditResponse> {

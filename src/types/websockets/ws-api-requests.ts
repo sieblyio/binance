@@ -16,6 +16,7 @@ import {
   OrderType,
   SelfTradePreventionMode,
 } from '../shared';
+import { GetOrderAmendmentsParams } from '../spot';
 
 /**
  * Simple request params with timestamp (required) & recv window (optional)
@@ -321,8 +322,12 @@ export interface WSAPIOrderAmendKeepPriorityRequest {
   orderId?: number | string;
   origClientOrderId?: string;
   newClientOrderId?: string;
-  newQty?: string;
+  newQty: string;
   recvWindow?: number;
+  timestamp: number;
+}
+
+export interface WSAPIOrderAmendmentsRequest extends GetOrderAmendmentsParams {
   timestamp: number;
 }
 

@@ -7,6 +7,7 @@ import { FuturesExchangeInfo } from '../futures';
 import {
   ExchangeInfo,
   SpotExecutionRulesResponse,
+  SpotOrderAmendment,
   SpotReferencePriceCalculationResponse,
   SpotReferencePriceResult,
 } from '../spot';
@@ -36,6 +37,7 @@ import {
   WSAPIOpenOrdersCancelAllRequest,
   WSAPIOpenOrdersStatusRequest,
   WSAPIOrderAmendKeepPriorityRequest,
+  WSAPIOrderAmendmentsRequest,
   WSAPIOrderBookRequest,
   WSAPIOrderCancelReplaceRequest,
   WSAPIOrderCancelRequest,
@@ -167,6 +169,7 @@ export const WS_API_Operations = [
   'order.cancel',
   'order.cancelReplace',
   'order.amend.keepPriority',
+  'order.amendments',
   'order.modify',
   'openOrders.status',
   'openOrders.cancelAll',
@@ -406,6 +409,7 @@ export interface WsAPITopicRequestParamMap<TWSKey = WsKey> {
     : WSAPIOrderCancelRequest;
   'order.modify': WSAPIFuturesOrderModifyRequest; // order.modify only futures
   'order.cancelReplace': WSAPIOrderCancelReplaceRequest;
+  'order.amendments': WSAPIOrderAmendmentsRequest;
   'order.amend.keepPriority': WSAPIOrderAmendKeepPriorityRequest;
   'openOrders.status': WSAPIOpenOrdersStatusRequest;
   'openOrders.cancelAll': WSAPIOpenOrdersCancelAllRequest;
@@ -568,6 +572,7 @@ export interface WsAPIOperationResponseMap {
   'order.test': WSAPIResponse<
     WSAPIOrderTestResponse | WSAPIOrderTestWithCommission
   >;
+  'order.amendments': WSAPIResponse<SpotOrderAmendment[]>;
   'order.status': WSAPIResponse<WSAPIOrder | WSAPIFuturesOrder>;
   'order.cancel': WSAPIResponse<WSAPIOrderCancel | WSAPIFuturesOrder>;
   'order.modify': WSAPIResponse<WSAPIFuturesOrder>;

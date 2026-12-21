@@ -137,7 +137,8 @@ export interface CoinNetwork {
   resetAddressStatus: boolean;
   specialTips?: string;
   specialWithdrawTips?: string;
-  unlockConfirm: number;
+  unLockConfirm?: number;
+  unlockConfirm?: number;
   withdrawDesc: string;
   withdrawEnable: boolean;
   withdrawFee: numberInString;
@@ -146,6 +147,8 @@ export interface CoinNetwork {
   withdrawInternalMin: numberInString;
   withdrawIntegerMultiple: numberInString;
   depositDust?: numberInString;
+  withdrawTag?: boolean;
+  denomination?: number;
   sameAddress: boolean;
   estimatedArrivalTime: number;
   busy: boolean;
@@ -256,6 +259,12 @@ export interface DepositHistoryParams {
   includeSource?: boolean; // Optional: Return sourceAddress field when set to true (Default: false)
 }
 export interface DepositHistory {
+  id?: string;
+  completeTime?: number;
+  sourceAddress?: string;
+  unlockConfirm?: number;
+  walletType?: number;
+  travelRuleStatus?: number;
   amount: numberInString;
   coin: string;
   network: string;
@@ -276,6 +285,7 @@ export enum EnumWithdrawStatus {
   Processing = 4,
   Failure = 5,
   Completed = 6,
+  PendingTopUp = 7,
 }
 
 export type WithdrawStatusCode = `${EnumWithdrawStatus}`;
@@ -283,7 +293,7 @@ export type WithdrawStatusCode = `${EnumWithdrawStatus}`;
 export interface WithdrawHistoryParams {
   coin?: string; // Optional: Filter by coin
   withdrawOrderId?: string; // Optional: Filter by withdraw order ID
-  status?: WithdrawStatusCode; // Optional: Filter by status (0:Email Sent, 2:Awaiting Approval, 3:Rejected, 4:Processing, 6:Completed)
+  status?: WithdrawStatusCode; // Optional: Filter by status (0:Email Sent, 1:Cancelled, 2:Awaiting Approval, 3:Rejected, 4:Processing, 5:Failure, 6:Completed, 7:Pending Top-Up)
   offset?: number; // Optional: Pagination offset
   limit?: number; // Optional: Number of records to return (Default: 1000, Max: 1000)
   idList?: string; // Optional: Comma-separated list of withdrawal IDs
@@ -307,7 +317,7 @@ export interface WithdrawHistory {
   withdrawOrderId: string;
   network: string;
   transferType: WithdrawTransferType;
-  status: number;
+  status: EnumWithdrawStatus;
   transactionFee: numberInString;
   txId: string;
 }
@@ -470,6 +480,25 @@ export interface UniversalTransferHistoryParams {
   size?: number;
 }
 
+export interface GetOrderAmendmentsParams {
+  symbol: string;
+  orderId: number | string;
+  fromExecutionId?: number;
+  limit?: number;
+  recvWindow?: number;
+}
+
+export interface SpotOrderAmendment {
+  symbol: string;
+  orderId: number;
+  executionId: number;
+  origClientOrderId: string;
+  newClientOrderId: string;
+  origQty: numberInString;
+  newQty: numberInString;
+  time: number;
+}
+
 export interface ExchangeInfoParams {
   symbol?: string;
   symbols?: string[];
@@ -616,6 +645,10 @@ export interface SymbolExchangeInfo {
   quoteCommissionPrecision: number;
   orderTypes: OrderType[];
   icebergAllowed: boolean;
+  otoAllowed?: boolean;
+  amendAllowed?: boolean;
+  pegInstructionsAllowed?: boolean;
+  permissionSets?: string[][];
   ocoAllowed: boolean;
   opoAllowed: boolean;
   quoteOrderQtyMarketAllowed: boolean;
@@ -878,7 +911,7 @@ export interface OrderResponseFull extends SpotNewOrderConditionalFields {
   timeInForce: OrderTimeInForce;
   type: OrderType;
   side: OrderSide;
-  marginBuyBorrowAmount?: number;
+  marginBuyBorrowAmount?: numberInString;
   marginBuyBorrowAsset?: string;
   isIsolated?: boolean;
   workingTime: number;
@@ -1145,7 +1178,7 @@ export interface AccountInformation {
   requireSelfTradePrevention: boolean;
   preventSor: boolean;
   updateTime: number;
-  accoountType: string;
+  accountType: string;
   balances: SpotAssetBalance[];
   permissions: string[];
   uid: number;
@@ -3429,6 +3462,16 @@ export interface MarginCapitalFlow {
   symbol: string;
   type: string;
   amount: string;
+}
+
+export interface GetMarginCapitalFlowV2Params
+  extends GetMarginCapitalFlowParams {
+  recvWindow?: number;
+}
+
+export interface MarginCapitalFlowV2Response {
+  rows: (MarginCapitalFlow & { note?: string })[];
+  nextFromId?: number;
 }
 
 export interface MarginDelistSchedule {
@@ -6924,7 +6967,7 @@ export interface TravelRuleWithdrawHistoryRecord {
   amount: string;
   transactionFee: string;
   coin: string;
-  withdrawalStatus: number;
+  withdrawalStatus: EnumWithdrawStatus;
   travelRuleStatus: number;
   address: string;
   addressTag?: string;
