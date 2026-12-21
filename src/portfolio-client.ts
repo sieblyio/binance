@@ -151,6 +151,9 @@ export class PortfolioClient extends BaseRestClient {
     restClientOptions: RestClientOptions = {},
     requestOptions: AxiosRequestConfig = {},
   ) {
+    if (restClientOptions.testnet) {
+      throw new Error('Portfolio Margin has no testnet.');
+    }
     super(PORTFOLIO_MARGIN_BASE_URL_KEY, restClientOptions, requestOptions);
 
     this.clientId = this.getClientId();

@@ -1,10 +1,30 @@
 import {
+  ContractStatus,
   FuturesContractType,
+  FuturesExchangeInfo,
   FuturesQueryAlgoOrderParams,
   FuturesQueryAlgoOrderResponse,
+  FuturesSymbolExchangeInfo,
   PositionSide,
 } from './futures';
-import { numberInString, OrderSide } from './shared';
+import { numberInString, OrderSide, SymbolPrice } from './shared';
+
+export interface CoinMSymbolPrice extends SymbolPrice {
+  ps: string;
+  time: number;
+}
+
+export interface CoinMSymbolExchangeInfo
+  extends Omit<FuturesSymbolExchangeInfo, 'status' | 'settlePlan'> {
+  equalQtyPrecision?: number;
+  contractStatus: ContractStatus;
+  contractSize: number;
+}
+
+export interface CoinMExchangeInfo
+  extends Omit<FuturesExchangeInfo, 'symbols' | 'assets'> {
+  symbols: CoinMSymbolExchangeInfo[];
+}
 
 export interface CoinMCancelAllAlgoOpenOrdersParams {
   symbol: string;

@@ -565,6 +565,7 @@ export class USDMClient extends BaseRestClient {
     return this.getPrivate('fapi/v1/symbolConfig', params);
   }
 
+  /** Currently calls /fapi/v1/rateLimit/order. */
   getUserForceOrders(): Promise<UserForceOrder[]> {
     return this.getPrivate('fapi/v1/rateLimit/order');
   }
