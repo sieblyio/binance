@@ -107,13 +107,13 @@ Our complete Binance SDK supports all the major JavaScript runtimes. For maximum
 
 | Runtime                    | Details                                                                                                                                                                                                                                                                                                                                                                                                      |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Backend (trading bots)     | Using [Node.js and JavaScript](https://sieblyio.github.io/docs/binance/environments/node.html), [Node.js and TypeScript](https://sieblyio.github.io/docs/binance/environments/typescript.html), [Bun](https://sieblyio.github.io/docs/binance/environments/bun.html), or [Deno](https://sieblyio.github.io/docs/binance/environments/deno.html). This is the recommendation for algorithmic trading systems. |
-| Frontend / Web Development | Using [React with Vite](https://sieblyio.github.io/docs/binance/environments/react.html) or [Vite with plain JavaScript](https://sieblyio.github.io/docs/binance/environments/vite.html). Display REST and WebSocket prices in the browser.                                                                                                                                                                  |
-| Next.js App Router         | Using the [Next.js App Router](https://sieblyio.github.io/docs/binance/environments/next.html) to serve the price from a Route Handler running on Node.js.                                                                                                                                                                                                                                                   |
-| Mobile (iOS & Android)     | Using [React Native with Expo for iOS and Android](https://sieblyio.github.io/docs/binance/environments/expo.html). The example guides you to display the current BTCUSDT price from Binance and stream updates over WebSockets.                                                                                                                                                                             |
-| Cloudflare Workers         | [Cloudflare Workers](https://sieblyio.github.io/docs/binance/environments/cloudflare-workers.html). Return a public price from a Worker, with a separate example for authenticated orders.                                                                                                                                                                                                                   |
+| Backend (trading bots)     | Using [Node.js and JavaScript](https://docs.siebly.com/binance/environments/node.html), [Node.js and TypeScript](https://docs.siebly.com/binance/environments/typescript.html), [Bun](https://docs.siebly.com/binance/environments/bun.html), or [Deno](https://docs.siebly.com/binance/environments/deno.html). This is the recommendation for algorithmic trading systems. |
+| Frontend / Web Development | Using [React with Vite](https://docs.siebly.com/binance/environments/react.html) or [Vite with plain JavaScript](https://docs.siebly.com/binance/environments/vite.html). Display REST and WebSocket prices in the browser.                                                                                                                                                                  |
+| Next.js App Router         | Using the [Next.js App Router](https://docs.siebly.com/binance/environments/next.html) to serve the price from a Route Handler running on Node.js.                                                                                                                                                                                                                                                   |
+| Mobile (iOS & Android)     | Using [React Native with Expo for iOS and Android](https://docs.siebly.com/binance/environments/expo.html). The example guides you to display the current BTCUSDT price from Binance and stream updates over WebSockets.                                                                                                                                                                             |
+| Cloudflare Workers         | [Cloudflare Workers](https://docs.siebly.com/binance/environments/cloudflare-workers.html). Return a public price from a Worker, with a separate example for authenticated orders.                                                                                                                                                                                                                   |
 
-Refer to [runtime compatibility](https://sieblyio.github.io/docs/binance/compatibility.html) for a complete list of runtimes that we've actively tested, including setup guides.
+Refer to [runtime compatibility](https://docs.siebly.com/binance/compatibility.html) for a complete list of runtimes that we've actively tested, including setup guides.
 
 ## Examples
 
@@ -154,7 +154,7 @@ Check out our JavaScript/TypeScript/Node.js SDKs & Projects:
 
 ## Documentation
 
-The [Binance SDK documentation](https://sieblyio.github.io/docs/binance/) covers installation, client setup, public market data, authenticated trading, and WebSocket subscriptions.
+The [Binance SDK documentation](https://docs.siebly.com/binance/) covers installation, client setup, public market data, authenticated trading, and WebSocket subscriptions.
 
 Most methods accept JS objects. These can be populated using parameters specified by Binance's API documentation.
 
@@ -846,7 +846,7 @@ The npm package includes a CommonJS build that frontend bundlers can import. You
 
 ### Vite and React
 
-Use the [Vite guide](https://sieblyio.github.io/docs/binance/environments/vite.html) or [React guide](https://sieblyio.github.io/docs/binance/environments/react.html) for a complete public market-data project that imports `binance` from npm.
+Use the [Vite guide](https://docs.siebly.com/binance/environments/vite.html) or [React guide](https://docs.siebly.com/binance/environments/react.html) for a complete public market-data project that imports `binance` from npm.
 
 Keep the supplied bundler configuration with the example: it provides EventEmitter and replaces the SDK's Node crypto signing module (`node-support`) with `browser-support`. These browser examples use public Binance market data. Keep private keys and API credentials in a secure server-side environment and make authenticated calls there.
 
@@ -854,11 +854,11 @@ Browser REST requests also depend on Binance's CORS policy and regional restrict
 
 ### Next.js and server-side requests
 
-The [Next.js guide](https://sieblyio.github.io/docs/binance/environments/next.html) runs the SDK in a Node.js Route Handler and returns the result to the frontend. Use this pattern when requests need credentials or cannot be made directly from the browser.
+The [Next.js guide](https://docs.siebly.com/binance/environments/next.html) runs the SDK in a Node.js Route Handler and returns the result to the frontend. Use this pattern when requests need credentials or cannot be made directly from the browser.
 
 ### React Native and Expo
 
-Follow the [Expo guide](https://sieblyio.github.io/docs/binance/environments/expo.html) for its Metro configuration, browser-support resolver and required polyfills, including `events`, `buffer`, `https-browserify`, `stream-http` and `url`. Browser bundler configuration is not interchangeable with Metro configuration. The example uses public Binance market data; keep authenticated operations on your server.
+Follow the [Expo guide](https://docs.siebly.com/binance/environments/expo.html) for its Metro configuration, browser-support resolver and required polyfills, including `events`, `buffer`, `https-browserify`, `stream-http` and `url`. Browser bundler configuration is not interchangeable with Metro configuration. The example uses public Binance market data; keep authenticated operations on your server.
 
 ### Standalone Webpack bundle
 
