@@ -770,10 +770,9 @@ export function isPublicEndpoint(endpoint: string): boolean {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function isWsPong(response: any): any {
+export function isWsPong(response: any): boolean {
   return (
-    response.request &&
-    response.request.op === 'ping' &&
+    response?.request?.op === 'ping' &&
     response.ret_msg === 'pong' &&
     response.success === true
   );
