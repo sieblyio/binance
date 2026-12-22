@@ -1122,6 +1122,39 @@ describe('Beautifier', () => {
         });
       });
 
+      it('should beautify spot getKlines responses', () => {
+        const data = [
+          [
+            1746057600000,
+            '94172.00000000',
+            '97424.02000000',
+            '94130.43000000',
+            '96489.91000000',
+            '21380.45343000',
+            1746143999999,
+            '2053857614.27326720',
+            2925716,
+            '10925.87308000',
+            '1049157198.85876350',
+            '0',
+          ],
+        ];
+        expect(beautifier.beautify(data, 'api/v3/klines')).toStrictEqual([
+          [
+            1746057600000, 94172, 97424.02, 94130.43, 96489.91, 21380.45343,
+            1746143999999, 2053857614.2732673, 2925716, 10925.87308,
+            1049157198.8587635, 0,
+          ],
+        ]);
+      });
+
+      it('should not beautify alpha klines responses', () => {
+        const data = [['1746057600000', '94172.00000000']];
+        expect(
+          beautifier.beautify(data, 'bapi/defi/v1/public/alpha-trade/klines'),
+        ).toStrictEqual(data);
+      });
+
       it('should preserve null values in unmapped REST responses', () => {
         const data = {
           algoId: 3000000000000001,

@@ -999,7 +999,7 @@ export function getWsKeyForProductGroup(
 export function parseRawWsMessageLegacy(
   event: any,
   options: WSClientConfigurableOptions,
-) {
+): any {
   if (typeof event === 'string') {
     const parsedEvent =
       typeof options.customParseJSONFn === 'function'
