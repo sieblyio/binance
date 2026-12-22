@@ -192,7 +192,9 @@ export default abstract class BaseRestClient {
     return generateNewOrderId(this.getBaseUrlKey());
   }
 
-  public getRateLimitStates() {
+  public getRateLimitStates(): Record<ApiLimitHeader, number> & {
+    lastUpdated: number;
+  } {
     return {
       ...this.apiLimitTrackers,
       lastUpdated: this.apiLimitLastUpdated,
@@ -218,7 +220,7 @@ export default abstract class BaseRestClient {
     endpoint: string,
     baseUrlKey: BinanceBaseUrlKey,
     params?: any,
-  ) {
+  ): GenericAPIResponse {
     const baseUrl = getRestBaseUrl(baseUrlKey, {});
     return this._call('GET', endpoint, params, false, baseUrl);
   }

@@ -731,6 +731,7 @@ import {
 import BaseRestClient from './util/BaseRestClient';
 import {
   generateNewOrderId,
+  GenericAPIResponse,
   getOrderIdPrefix,
   getServerTimeEndpoint,
   logInvalidOrderId,
@@ -5050,7 +5051,10 @@ export class MainClient extends BaseRestClient {
    * @deprecated
    */
   // USD & Coin-M can be found under API getIncome() (find "API rebate" in results)
-  getBrokerSpotRebateHistory(days: 7 | 30, customerId?: string) {
+  getBrokerSpotRebateHistory(
+    days: 7 | 30,
+    customerId?: string,
+  ): GenericAPIResponse | undefined {
     if (days === 7) {
       return this.getPrivate('sapi/v1/apiReferral/rebate/recentRecord', {
         customerId,
@@ -5094,7 +5098,7 @@ export class MainClient extends BaseRestClient {
    * @deprecated, found only in old docs
    * Use EXCHANGE LINK endpoints instead
    **/
-  getBrokerUserCustomisedId(market: 'spot' | 'futures') {
+  getBrokerUserCustomisedId(market: 'spot' | 'futures'): GenericAPIResponse {
     const prefix = market === 'spot' ? 'sapi' : 'fapi';
     return this.getPrivate(prefix + '/v1/apiReferral/userCustomization');
   }

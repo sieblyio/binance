@@ -259,6 +259,25 @@ export default class Beautifier {
         // process.exit(-1);
       }
       if (Array.isArray(data)) {
+        // Kline endpoints return positional arrays, so there are no keys for
+        // beautifyValueWithKey to match against. Convert numeric strings
+        // directly. Alpha klines are excluded: AlphaKline is typed as all
+        // strings.
+        if (
+          typeof key === 'string' &&
+          /klines$/i.test(key) &&
+          !key.includes('alpha-trade/klines')
+        ) {
+          return data.map((row) =>
+            Array.isArray(row)
+              ? row.map((val) =>
+                  typeof val === 'string' && val !== '' && !isNaN(Number(val))
+                    ? parseFloat(val)
+                    : val,
+                )
+              : row,
+          );
+        }
         return this.beautifyArrayValues(data);
       }
       if (typeof data === 'object' && data !== null) {

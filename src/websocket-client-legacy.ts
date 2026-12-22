@@ -540,7 +540,7 @@ export class WebsocketClientV1 extends EventEmitter {
     });
   }
 
-  public closeWs(ws: WebSocket, shouldReconnectAfterClose?: boolean) {
+  public closeWs(ws: WebSocket, shouldReconnectAfterClose?: boolean): void {
     const wsKey =
       this.wsUrlKeyMap[ws.url] || (ws as WebSocketWithMetadata).wsKey;
     if (!wsKey) {
