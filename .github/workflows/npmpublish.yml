@@ -31,9 +31,8 @@ jobs:
           registry-url: https://registry.npmjs.org/
           package-manager-cache: false
 
-      - name: Assert latest npm
-        # run: npm i -g npm@latest # pin to v11 until npm v12 bug is fixed: https://github.com/npm/cli/issues/9722
-        run: npm i -g npm@11
+      - name: Use pinned npm
+        run: npm install --global --ignore-scripts npm@12.2.3 --min-release-age=30
 
       - name: Guard - block registry overrides and shady files
         run: |

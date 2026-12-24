@@ -20,6 +20,9 @@ jobs:
           registry-url: 'https://registry.npmjs.org/'
           cache: 'npm'
 
+      - name: Use pinned npm
+        run: npm install --global --ignore-scripts npm@12.2.3 --min-release-age=30
+
       - name: Install
         run: npm ci --ignore-scripts
 

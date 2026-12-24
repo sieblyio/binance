@@ -27,7 +27,7 @@ jobs:
           package-manager-cache: false
 
       - name: Use pinned npm
-        run: npm install --global --ignore-scripts npm@11.12.0
+        run: npm install --global --ignore-scripts npm@12.2.3 --min-release-age=30
 
       - name: Verify release tag matches package version
         if: github.event_name == 'release'
