@@ -13,7 +13,8 @@ const client = new USDMClient({
   api_secret: 'insert_api_secret_here',
 });
 
-client.getUserForceOrders(params)
+// Deprecated: prefer getUserOrderRateLimits(). Use getForceOrders() for liquidations.
+client.getUserForceOrders()
   .then((response) => {
     console.log(response);
   })

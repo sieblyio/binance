@@ -13187,12 +13187,15 @@ export interface SymbolConfig {
   maxNotionalValue: string;
 }
 ⋮----
+/** @deprecated Use UserOrderRateLimit instead. This type represents order rate limits, not liquidation orders. */
 export interface UserForceOrder {
   rateLimitType: string;
   interval: string;
   intervalNum: number;
   limit: number;
 }
+⋮----
+export type UserOrderRateLimit = UserForceOrder;
 ⋮----
 export interface RebateDataOverview {
   brokerId: string;
@@ -14188,6 +14191,7 @@ import {
   TradingSchedule,
   UserCommissionRate,
   UserForceOrder,
+  UserOrderRateLimit,
 } from './types/futures';
 import {
   BasicSymbolPaginatedParams,
@@ -14494,7 +14498,13 @@ getFuturesAccountConfig(): Promise<FuturesAccountConfig>
 ⋮----
 getFuturesSymbolConfig(params: { symbol?: string }): Promise<SymbolConfig[]>
 ⋮----
-/** Currently calls /fapi/v1/rateLimit/order. */
+/** Query the user's order rate limits. */
+getUserOrderRateLimits(): Promise<UserOrderRateLimit[]>
+⋮----
+/**
+   * @deprecated Use getUserOrderRateLimits() instead. For liquidation orders,
+   * use getForceOrders(). This alias retains its original rate-limit response.
+   */
 getUserForceOrders(): Promise<UserForceOrder[]>
 ⋮----
 /**

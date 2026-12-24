@@ -825,12 +825,15 @@ export interface SymbolConfig {
   maxNotionalValue: string;
 }
 
+/** @deprecated Use UserOrderRateLimit instead. This type represents order rate limits, not liquidation orders. */
 export interface UserForceOrder {
   rateLimitType: string;
   interval: string;
   intervalNum: number;
   limit: number;
 }
+
+export type UserOrderRateLimit = UserForceOrder;
 
 export interface RebateDataOverview {
   brokerId: string;

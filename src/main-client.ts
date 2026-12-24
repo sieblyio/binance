@@ -828,14 +828,32 @@ export class MainClient extends BaseRestClient {
   }
 
   getExchangeInfo(params?: ExchangeInfoParams): Promise<ExchangeInfo> {
-    const { symbols, ...query } = params ?? {};
-    if (Array.isArray(query.permissions)) {
-      query.permissions = JSON.stringify(query.permissions);
+    const { symbol, symbols, permissions, symbolStatus, showPermissionSets } =
+      params ?? {};
+    const query: Record<string, string | boolean> = {};
+
+    // Preserve symbol precedence. Binance rejects permission/status filters
+    // when either symbol selector is supplied.
+    if (symbol) {
+      query.symbol = symbol;
+    } else if (symbols) {
+      query.symbols = JSON.stringify(symbols);
+    } else {
+      if (permissions) {
+        query.permissions = Array.isArray(permissions)
+          ? JSON.stringify(permissions)
+          : permissions;
+      }
+      if (symbolStatus) {
+        query.symbolStatus = symbolStatus;
+      }
     }
-    return this.get('api/v3/exchangeInfo', {
-      ...query,
-      ...(!query.symbol && symbols && { symbols: JSON.stringify(symbols) }),
-    });
+
+    if (showPermissionSets !== undefined) {
+      query.showPermissionSets = showPermissionSets;
+    }
+
+    return this.get('api/v3/exchangeInfo', query);
   }
 
   /**
