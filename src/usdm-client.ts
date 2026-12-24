@@ -81,6 +81,7 @@ import {
   TradingSchedule,
   UserCommissionRate,
   UserForceOrder,
+  UserOrderRateLimit,
 } from './types/futures';
 import {
   BasicSymbolPaginatedParams,
@@ -565,8 +566,17 @@ export class USDMClient extends BaseRestClient {
     return this.getPrivate('fapi/v1/symbolConfig', params);
   }
 
-  getUserForceOrders(): Promise<UserForceOrder[]> {
+  /** Query the user's order rate limits. */
+  getUserOrderRateLimits(): Promise<UserOrderRateLimit[]> {
     return this.getPrivate('fapi/v1/rateLimit/order');
+  }
+
+  /**
+   * @deprecated Use getUserOrderRateLimits() instead. For liquidation orders,
+   * use getForceOrders(). This alias retains its original rate-limit response.
+   */
+  getUserForceOrders(): Promise<UserForceOrder[]> {
+    return this.getUserOrderRateLimits();
   }
 
   /**

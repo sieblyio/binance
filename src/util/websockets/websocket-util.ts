@@ -295,7 +295,7 @@ export const WS_KEY_DEMO_URL_MAP: Record<WsKey, string | undefined> = {
   // Demo Trading - Spot
   main: 'wss://demo-stream.binance.com:9443',
   main2: 'wss://demo-stream.binance.com:443',
-  main3: 'wss://demo-stream-sbe.binance.com', // Alternative stream
+  main3: 'wss://demo-stream-sbe.binance.com', // Alternative stream for SBE
   mainTestnetPublic: undefined, // No demo for testnet
   mainTestnetUserData: undefined, // No demo for testnet
 
@@ -498,6 +498,7 @@ export function getWSConnectionCategoryForTopic(
     case 'ticker':
     case 'forceOrder':
     case 'compositeIndex':
+    case 'tradingSession':
     case 'contractInfo':
     case 'assetIndex':
     case 'ticketInfo':

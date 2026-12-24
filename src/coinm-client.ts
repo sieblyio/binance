@@ -6,12 +6,14 @@ import {
   ClassicPortfolioMarginNotionalLimit,
   CoinMAccountTradeParams,
   CoinMCancelAllAlgoOpenOrdersParams,
+  CoinMExchangeInfo,
   CoinMOpenInterest,
   CoinMPositionTrade,
   CoinMQueryAlgoOrderParams,
   CoinMQueryAlgoOrderResponse,
   CoinMQueryAllAlgoOrdersParams,
   CoinMSymbolOrderBookTicker,
+  CoinMSymbolPrice,
   FundingRate,
   FuturesTransactionHistoryDownloadLink,
   GetClassicPortfolioMarginNotionalLimitParams,
@@ -37,7 +39,6 @@ import {
   FuturesCoinMLongShortAccountRatioParams,
   FuturesCoinMTakerBuySellVolumeParams,
   FuturesDataPaginatedParams,
-  FuturesExchangeInfo,
   FuturesNewAlgoOrderParams,
   FuturesOrderBook,
   FuturesQueryAlgoOrderResponse,
@@ -89,7 +90,6 @@ import {
   OrderIdProperty,
   RecentTradesParams,
   SymbolFromPaginatedRequestFromId,
-  SymbolPrice,
 } from './types/shared';
 import BaseRestClient from './util/BaseRestClient';
 import {
@@ -135,7 +135,7 @@ export class CoinMClient extends BaseRestClient {
     return this.get('dapi/v1/ping');
   }
 
-  getExchangeInfo(): Promise<FuturesExchangeInfo> {
+  getExchangeInfo(): Promise<CoinMExchangeInfo> {
     return this.get('dapi/v1/exchangeInfo');
   }
 
@@ -208,7 +208,7 @@ export class CoinMClient extends BaseRestClient {
   getSymbolPriceTicker(params?: {
     symbol?: string;
     pair?: string;
-  }): Promise<SymbolPrice | SymbolPrice[]> {
+  }): Promise<CoinMSymbolPrice[]> {
     return this.get('dapi/v1/ticker/price', params);
   }
 

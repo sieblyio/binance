@@ -2,6 +2,7 @@ import {
   ExchangeInfo,
   SpotAmendKeepPriorityResult,
   SpotExecutionRulesResponse,
+  SpotOrderAmendment,
   SpotReferencePriceCalculationResponse,
   SpotReferencePriceResult,
 } from './types/spot';
@@ -37,6 +38,7 @@ import {
   WSAPIOpenOrdersCancelAllRequest,
   WSAPIOpenOrdersStatusRequest,
   WSAPIOrderAmendKeepPriorityRequest,
+  WSAPIOrderAmendmentsRequest,
   WSAPIOrderBookRequest,
   WSAPIOrderCancelReplaceRequest,
   WSAPIOrderCancelRequest,
@@ -690,6 +692,18 @@ export class WebsocketAPIClient {
     return this.wsClient.sendWSAPIRequest(
       wsKey || WS_KEY_MAP.mainWSAPI,
       'order.amend.keepPriority',
+      params,
+    );
+  }
+
+  /** Get the amendment history for a spot order. */
+  getSpotOrderAmendments(
+    params: WSAPIOrderAmendmentsRequest,
+    wsKey?: WSAPIWsKeyMain,
+  ): Promise<WSAPIResponse<SpotOrderAmendment[]>> {
+    return this.wsClient.sendWSAPIRequest(
+      wsKey || WS_KEY_MAP.mainWSAPI,
+      'order.amendments',
       params,
     );
   }

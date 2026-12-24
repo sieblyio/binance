@@ -6,6 +6,7 @@ import {
   MarginType,
   PositionSide,
   PriceMatchMode,
+  TradingSession,
   WorkingType,
 } from '../futures';
 import {
@@ -24,7 +25,7 @@ import {
   SpotEffectiveSelfTradePreventionMode,
   SpotExpiryReason,
 } from '../shared';
-import { WsSharedBase } from './ws-general';
+import { TradingSessionEventType, WsSharedBase } from './ws-general';
 
 /** 1 = USD-M, 2 = COIN-M. Present on merged futures market streams. */
 export type FuturesMarketSymbolType = 1 | 2;
@@ -53,6 +54,14 @@ export interface WsMessageKlineRaw extends WsSharedBase {
     B: numberInString;
   };
 }
+export interface WsMessageTradingSessionRaw extends WsSharedBase {
+  e: TradingSessionEventType;
+  E: number;
+  t: number;
+  T: number;
+  S: TradingSession['type'];
+}
+
 export interface WsMessageAggTradeRaw extends WsSharedBase {
   e: 'aggTrade';
   E: number;
@@ -657,6 +666,7 @@ export type WsRawMessage =
   | WsMessage24hrMiniTickerRaw[]
   | WsMessage24hrTickerRaw
   | WsMessage24hrTickerRaw[]
+  | WsMessageTradingSessionRaw
   | WsMessageRollingWindowTickerRaw[]
   | WsMessageBookTickerEventRaw
   | WsMessagePartialBookDepthEventRaw

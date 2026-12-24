@@ -7,7 +7,6 @@ import {
   OrderSide,
   OrderStatus,
   OrderTimeInForce,
-  OrderType,
   RateLimiter,
   SelfTradePreventionMode,
   SymbolIcebergPartsFilter,
@@ -268,13 +267,8 @@ export interface GetForceOrdersParams {
   limit?: number;
 }
 
-export type ContactType =
-  | 'PERPETUAL'
-  | 'TRADIFI_PERPETUAL'
-  | 'CURRENT_MONTH'
-  | 'NEXT_MONTH'
-  | 'CURRENT_QUARTER'
-  | 'NEXT_QUARTER';
+/** @deprecated Use FuturesContractType */
+export type ContactType = FuturesContractType;
 
 export type ContractStatus =
   | 'PENDING_TRADING'
@@ -338,7 +332,7 @@ export type FuturesSymbolFilter =
 export interface FuturesSymbolExchangeInfo {
   symbol: string;
   pair: string;
-  contractType: ContactType;
+  contractType: FuturesContractType;
   deliveryDate: number;
   onboardDate: number;
   status: ContractStatus;
@@ -355,6 +349,7 @@ export interface FuturesSymbolExchangeInfo {
     | 'COIN'
     | 'INDEX'
     | 'EQUITY'
+    | 'TW_EQUITY'
     | 'HK_EQUITY'
     | 'COMMODITY'
     | 'KR_EQUITY'
@@ -365,7 +360,9 @@ export interface FuturesSymbolExchangeInfo {
   settlePlan: number;
   triggerProtect: numberInString;
   filters: FuturesSymbolFilter[];
-  OrderType: OrderType[];
+  orderTypes: FuturesOrderType[];
+  permissionSets?: string[] | string[][];
+  maxMoveOrderLimit?: number;
   timeInForce: OrderTimeInForce[];
   liquidationFee: numberInString;
   marketTakeBound: numberInString;
@@ -373,6 +370,7 @@ export interface FuturesSymbolExchangeInfo {
 }
 
 export interface FuturesExchangeInfo {
+  futuresType?: string;
   exchangeFilters: ExchangeFilter[];
   rateLimits: RateLimiter[];
   serverTime: number;
@@ -827,12 +825,15 @@ export interface SymbolConfig {
   maxNotionalValue: string;
 }
 
+/** @deprecated Use UserOrderRateLimit instead. This type represents order rate limits, not liquidation orders. */
 export interface UserForceOrder {
   rateLimitType: string;
   interval: string;
   intervalNum: number;
   limit: number;
 }
+
+export type UserOrderRateLimit = UserForceOrder;
 
 export interface RebateDataOverview {
   brokerId: string;
@@ -1157,7 +1158,14 @@ export interface FuturesQueryAllAlgoOrdersParams {
 
 export interface SymbolAdlRisk {
   symbol: string;
-  adlRisk: 'low' | 'medium' | 'high';
+  adlRisk:
+    | 'LOW'
+    | 'MIDDLE'
+    | 'HIGH'
+    | 'EXTREMELY_HIGH'
+    | 'low'
+    | 'medium'
+    | 'high';
   updateTime: number;
 }
 
@@ -1177,6 +1185,7 @@ export interface TradingSchedule {
     EQUITY?: MarketSchedule;
     COMMODITY?: MarketSchedule;
     KR_EQUITY?: MarketSchedule;
+    TW_EQUITY?: MarketSchedule;
     HK_EQUITY?: MarketSchedule;
     CN_EQUITY?: MarketSchedule;
     FX?: MarketSchedule;

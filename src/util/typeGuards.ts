@@ -16,6 +16,7 @@ import {
   WsMessageKlineFormatted,
   WsMessageMarkPriceEventFormatted,
   WsMessagePartialBookDepthEventFormatted,
+  WsMessageRollingWindowTickerFormatted,
   WsMessageSpotBalanceUpdateFormatted,
   WsMessageSpotOutboundAccountPositionFormatted,
   WsMessageSpotUserDataEventFormatted,
@@ -197,17 +198,11 @@ export function isWsFormatted24hrTickerArray(
  */
 export function isWsFormattedRollingWindowTickerArray(
   data: WsFormattedMessage,
-): data is WsMessage24hrTickerFormatted[] {
+): data is WsMessageRollingWindowTickerFormatted[] {
   return (
     Array.isArray(data) &&
-    data.length !== 0 &&
-    // topic in ws url
-    (['1hTicker', '4hTicker', '1dTicker'].includes(data[0].eventType) ||
-      // multiplex subscriptions
-      (!!data[0].streamName &&
-        ['!ticker_1h@arr', '!ticker_4h@arr', '!ticker_1d@arr'].includes(
-          data[0].streamName,
-        )))
+    data.length > 0 &&
+    ['1hTicker', '4hTicker', '1dTicker'].includes(data[0].eventType)
   );
 }
 

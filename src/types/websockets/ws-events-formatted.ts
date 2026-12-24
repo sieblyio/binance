@@ -7,6 +7,7 @@ import {
   MarginType,
   PositionSide,
   PriceMatchMode,
+  TradingSession,
   WorkingType,
 } from '../futures';
 import {
@@ -29,7 +30,7 @@ import {
   AccountUpdateEventType,
   FuturesMarketSymbolType,
 } from './ws-events-raw';
-import { WsSharedBase } from './ws-general';
+import { TradingSessionEventType, WsSharedBase } from './ws-general';
 
 export interface WsMessageKlineFormatted extends WsSharedBase {
   eventType: 'kline' | 'indexPrice_kline';
@@ -80,6 +81,14 @@ export interface WsMessageContinuousKlineFormatted extends WsSharedBase {
     quoteVolumeActive: number;
     ignored: number;
   };
+}
+
+export interface WsMessageTradingSessionFormatted extends WsSharedBase {
+  eventType: TradingSessionEventType;
+  eventTime: number;
+  sessionStartTime: number;
+  sessionEndTime: number;
+  sessionType: TradingSession['type'];
 }
 
 export interface WsMessageAggTradeFormatted extends WsSharedBase {
@@ -168,25 +177,26 @@ export interface WsMessage24hrTickerFormatted extends WsSharedBase {
   symbolType?: FuturesMarketSymbolType;
 }
 
-export interface WsMessageRollingWindowTickerFormatted extends WsSharedBase {
-  eventType: 'ticker';
+export interface WsMessageRollingWindowTickerFormatted
+  extends Omit<WsSharedBase, 'streamName'> {
+  eventType: '1hTicker' | '4hTicker' | '1dTicker';
   eventTime: number;
   symbol: string;
   priceChange: number;
   priceChangePercent: number;
   weightedAveragePrice: number;
-  open: number;
-  high: number;
-  low: number;
-  currentClose: number;
-  baseAssetVolume: number;
-  quoteAssetVolume: number;
-  openTime: number;
-  closeTime: number;
+  openPrice: number;
+  highPrice: number;
+  lowPrice: number;
+  lastPrice: number;
+  totalTradedBaseAssetVolume: number;
+  totalTradedQuoteAssetVolume: number;
+  statisticsOpenTime: number;
+  statisticsCloseTime: number;
   firstTradeId: number;
   lastTradeId: number;
-  trades: number;
-  streamName: string;
+  totalTrades: number;
+  streamName?: string;
   isWSAPIResponse: false;
 }
 
@@ -694,5 +704,6 @@ export type WsFormattedMessage =
   | WsMessageForceOrderFormatted
   | WsMessage24hrMiniTickerFormatted[]
   | WsMessage24hrTickerFormatted[]
+  | WsMessageTradingSessionFormatted
   | WsMessageRollingWindowTickerFormatted[]
   | WsMessageMarkPriceEventFormatted[];
