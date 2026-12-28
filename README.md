@@ -1,4 +1,4 @@
-# Node.js & JavaScript SDK for Binance REST APIs & WebSockets
+# Binance TypeScript, JavaScript & Node.js SDK for REST APIs & WebSockets
 
 [![Build & Test](https://github.com/sieblyio/binance/actions/workflows/test.yml/badge.svg)](https://github.com/sieblyio/binance/actions/workflows/test.yml)
 [![npm version](https://img.shields.io/npm/v/binance)][1]

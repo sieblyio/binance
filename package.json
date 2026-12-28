@@ -1,7 +1,7 @@
 {
   "name": "binance",
   "version": "3.9.0",
-  "description": "Professional Node.js & JavaScript SDK for Binance REST APIs & WebSockets, with TypeScript & end-to-end tests.",
+  "description": "Professional Binance TypeScript, JavaScript & Node.js SDK for REST APIs & WebSockets, with full types and end-to-end tests.",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
   "files": [
