@@ -52,7 +52,7 @@ Take a look at our dedicated [Binance API quickstart guides for major frameworks
     - Automatic beautification of REST responses (parsing numbers in strings to numbers).
 - Supports WebSocket API on all available product groups, including Spot & Futures:
   - Use the WebsocketClient's event-driven `sendWSAPIRequest()` method, or;
-  - Use the WebsocketAPIClient for a REST-like experience. Use the WebSocket API like a REST API! See [examples/ws-api-client.ts](./examples/ws-api-client.ts) for a demonstration.
+  - Use the WebsocketAPIClient for a REST-like experience. Use the WebSocket API like a REST API! See [examples/WebSockets/WS-API/ws-api-client.ts](./examples/WebSockets/WS-API/ws-api-client.ts) for a demonstration.
 - Heavy automated end-to-end testing with real API calls.
   - End-to-end testing before any release.
   - Real API calls in e2e tests.
@@ -69,7 +69,7 @@ Take a look at our dedicated [Binance API quickstart guides for major frameworks
   - [REST API Examples](./examples/REST)
   - [WebSocket Examples](./examples/WebSockets)
     - [WebSocket Consumers](./examples/WebSockets/)
-    - [WebSocket API](./examples/WebSockets/ws-api-client.ts)
+    - [WebSocket API](./examples/WebSockets/WS-API/ws-api-client.ts)
 - [Issues & Discussion](#issues--discussion)
 - [Related Projects](#related-projects)
 - [Documentation Links](#documentation)
@@ -193,7 +193,7 @@ Binance offers two testing environments:
 - **Demo Trading**: Uses real market data but simulated trading. This is ideal for testing strategies since market conditions match production. Available for Spot, USD-M Futures, and COIN-M Futures.
 - **Testnet**: Separate environment with simulated market data. Market conditions are very different from real markets and not recommended for strategy testing.
 
-To use demo trading, simply set `demoTrading: true` in the client options. See the [demo trading examples](./examples/REST/rest-spot-demo.ts) for more information.
+To use demo trading, simply set `demoTrading: true` in the client options. See the [demo trading examples](./examples/Rest/Spot/rest-spot-demo.ts) for more information.
 
 ## REST API Clients
 
@@ -574,7 +574,7 @@ New or migrated Margin accounts must use the v2 stream instead. `MainClient.getM
 By default, messages are parsed using `JSON.parse`, which cannot precisely represent integers larger than `Number.MAX_SAFE_INTEGER`.
 If you need to preserve large integers (e.g., order IDs), provide a custom parser via `customParseJSONFn`.
 
-Example using RegEx below, although alternatives are possible too if desired. For more exampes check [ws-custom-parser.ts](./examples/WebSockets/ws-custom-parser.ts) in the examples folder:
+Example using RegEx below, although alternatives are possible too if desired. For more exampes check [ws-custom-parser.ts](./examples/WebSockets/Misc/ws-custom-parser.ts) in the examples folder:
 
 ```ts
 import { WebsocketClient } from 'binance';
